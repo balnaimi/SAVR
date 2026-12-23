@@ -36,7 +36,7 @@ jobs:
         run: npm run typecheck:site
 
       - name: Run website tests
-        run: npx vitest run tests/unit/site.test.tsx tests/unit/siteI18n.test.ts tests/unit/localizationBoundary.test.ts
+        run: npx vitest run tests/unit/site.test.tsx tests/unit/siteI18n.test.ts tests/unit/localizationBoundary.test.ts tests/unit/siteServiceWorker.test.ts
 
       - name: Build the website for the repository base path
         run: npm run site:build

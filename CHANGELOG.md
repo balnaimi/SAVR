@@ -17,6 +17,12 @@ a release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The withdrawn browser-preview website left a service worker registered for returning visitors.
+  The site now ships a one-time cache-clearing worker that lets the old auto-update client reload
+  into the desktop site, after which the new page removes the migration registration.
+
 ## [2.0.0] - 2026-12-23
 
 ### Added

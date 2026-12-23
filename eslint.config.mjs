@@ -28,6 +28,10 @@ export default tseslint.config(
     files: ['**/*.mjs', '**/*.cjs'],
     languageOptions: { globals: globals.node }
   },
+  {
+    files: ['site/public/sw.js'],
+    languageOptions: { globals: globals.serviceworker }
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   eslintConfigPrettier

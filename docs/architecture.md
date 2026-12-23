@@ -180,6 +180,11 @@ browser storage vault, and no backup functionality. It provides:
 - English and Arabic content, with a language button and theme selector.
 
 GitHub Actions builds it with the repository name as its base path and deploys it to GitHub Pages.
+`site/public/sw.js` is a one-time migration worker for visitors who still have the withdrawn
+browser-preview service worker registered. It clears the preview caches and replaces the old worker
+without a fetch handler, allowing the old auto-update client to reload once into the current site.
+The current page then unregisters that migration registration. The current site never registers a
+service worker.
 
 ## Localization
 

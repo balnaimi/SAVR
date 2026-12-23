@@ -8,6 +8,22 @@ import './styles/base.css'
 import './styles/landing.css'
 import './styles/site.css'
 
+const siteScope = new URL('./', window.location.href).href
+
+function retireLegacyWorker(): void {
+  if (!('serviceWorker' in navigator)) return
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => {
+      for (const registration of registrations) {
+        if (registration.scope === siteScope) void registration.unregister()
+      }
+    })
+    .catch(() => undefined)
+}
+
+retireLegacyWorker()
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <ThemeProvider>
