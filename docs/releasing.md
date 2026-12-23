@@ -93,6 +93,8 @@ compiled binary artifact for this web application; the live deployment is the re
 - Runtime and development dependencies are upgraded to current stable releases, with the lockfile
   committed.
 - Dependabot opens grouped minor/patch update pull requests.
+- Dependabot skips TypeScript major upgrades until the stable TypeScript ESLint parser supports
+  them.
 - Major upgrades are reviewed individually and must pass the full verification suite.
 - TypeScript is held at 6.0.3 because the current stable `typescript-eslint` release supports
   TypeScript below 6.1. It should be advanced once upstream support is available.
