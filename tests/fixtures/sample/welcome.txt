@@ -1,0 +1,2 @@
+Welcome to the SAVR browser test fixture.
+This folder is used by the end-to-end tests.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="savr-bg" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1D7058"/>
+      <stop offset="1" stop-color="#092F25"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" fill="url(#savr-bg)"/>
+  <g transform="translate(32 32) scale(.78) translate(-32 -32)">
+    <ellipse cx="29" cy="21" rx="15.5" ry="5" fill="#F5EDDB"/>
+    <path d="M13.5 29.2c0 2.8 6.9 5 15.5 5s15.5-2.2 15.5-5" fill="none" stroke="#F5EDDB" stroke-width="4.2" stroke-linecap="round" opacity=".75"/>
+    <path d="M13.5 37.2c0 2.8 6.9 5 15.5 5s15.5-2.2 15.5-5" fill="none" stroke="#F5EDDB" stroke-width="4.2" stroke-linecap="round" opacity=".4"/>
+    <circle cx="46.5" cy="44.5" r="10.5" fill="#E6AD4D"/>
+    <path d="m41.6 44.7 3.2 3.2 6.2-6.5" fill="none" stroke="#0A3529" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

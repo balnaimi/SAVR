@@ -1,0 +1,13 @@
+dist
+coverage
+node_modules
+.cache
+.reference
+.scratch
+package-lock.json
+public/icons
+public/og-image.png
+public/favicon.svg
+public/apple-touch-icon.png
+test-results
+playwright-report

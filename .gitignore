@@ -1,0 +1,28 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+blob-report
+
+# Local secrets and reference material
+.cache/
+.reference/
+.scratch/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# Local tooling
+.npm-cache/
+.npm-logs/
+*.log
+.DS_Store
+Thumbs.db
