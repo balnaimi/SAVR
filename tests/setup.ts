@@ -1,1 +1,1 @@
-import '@testing-library/jest-dom/vitest'
+// Global Vitest setup. Shared polyfills and matchers live here.

@@ -2,47 +2,56 @@
 
 ## Supported versions
 
-| Version          | Supported |
-| ---------------- | --------- |
-| 1.0.x            | Yes       |
-| Earlier versions | No        |
+| Version | Supported                            |
+| ------- | ------------------------------------ |
+| 2.0.x   | Yes                                  |
+| 1.x     | No; the browser preview is withdrawn |
 
 ## Reporting a vulnerability
 
-Please report security issues privately through GitHub:
+Report security issues privately through GitHub:
 
 [Open a private vulnerability report](https://github.com/balnaimi/SAVR/security/advisories/new)
 
-Include:
+Please include:
 
-- the SAVR version and browser/operating system;
-- a description of the impact;
-- steps to reproduce, using synthetic data;
+- the SAVR version and Linux distribution;
+- the security impact;
+- steps to reproduce with synthetic data;
 - any suggested fix or mitigation.
 
-Do not include real vault passwords or personal files. Do not open a public issue for a
-vulnerability before a fix is available.
+Do not include repository passwords, private keys, or personal files. Do not open a public issue
+before a fix is available.
 
 ## Security model summary
 
-SAVR is a local-first browser application. Vault contents are encrypted with AES-256-GCM and an
-HMAC-authenticated content-addressed store. The password wraps a random master key using
-PBKDF2-HMAC-SHA256. The app has no backend, no accounts, and no telemetry.
+- SAVR is a local-first Linux desktop application. It has no server, account system, or telemetry.
+- Snapshots are stored in standard restic repositories. restic encrypts file contents, names, and
+  repository metadata with the repository password.
+- The repository password is used by the Electron main process. The renderer does not receive it.
+- restic runs as a child process without a shell. Passwords travel through temporary `0600` files
+  referenced by `RESTIC_PASSWORD_FILE`.
+- Saved passwords use the system keyring through Electron `safeStorage`. A private `0600` file is
+  also written for scheduled runs, because a systemd timer starts without an unlocked keyring. If no
+  keyring is available, SAVR can use the same private file at the user's explicit choice.
+- The Electron renderer is sandboxed with `contextIsolation` enabled and Node integration disabled.
+- The update check contacts the public GitHub Releases API and can be disabled with
+  `SAVR_DISABLE_UPDATES=1`. There is no analytics or error reporting service.
+- The bundled restic binary is pinned in [`vendor/versions.json`](vendor/versions.json) and verified
+  against its SHA-256 digest at build time. The binary is not committed to Git.
 
-The full model, including what is visible in the encrypted vault folder and what is out of scope,
-is in [docs/security.md](docs/security.md). The on-disk format is documented in
-[docs/vault-format.md](docs/vault-format.md).
-
-## Repository hygiene
-
-The project is developed in public. Contributors must never commit tokens, passwords, private
-keys, `.env` files, local caches, or reference checkouts. `npm run security:check` scans candidate
-files for common credential formats and forbidden paths, and the CI workflow runs it on every push
-and pull request.
+Read [docs/security.md](docs/security.md) for the full threat model and limitations.
 
 ## Out of scope
 
-- Attacks that require the device or browser to already be compromised while the vault is unlocked.
-- Recovery of a forgotten password. There is no recovery key in this release.
-- Denial of service against the user's own local browser storage.
-- Social engineering that obtains the vault password.
+- Attacks that require an already compromised device, browser, Electron runtime, or operating
+  system.
+- Recovery of a forgotten repository password. There is no recovery key.
+- Denial of service against local storage or a user's own repository.
+- Social engineering that obtains a repository password.
+
+## Repository hygiene
+
+Never commit passwords, tokens, private keys, `.cache`, `.reference`, downloaded binaries, or build
+output. `npm run security:check` scans candidate files for common credential patterns and forbidden
+paths, and the GitHub Actions workflows run it on every push.

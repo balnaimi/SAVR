@@ -1,0 +1,199 @@
+const en = {
+  meta: {
+    title: 'SAVR - Encrypted desktop backups for Linux',
+    description:
+      'Private, local-first backups with restic. Store encrypted snapshots, verify every byte, and restore what matters on Linux.'
+  },
+  brand: {
+    name: 'SAVR',
+    tagline: 'Store. Verify. Restore.'
+  },
+  language: {
+    switchLabel: 'Arabic',
+    switchAria: 'Switch language to Arabic'
+  },
+  theme: {
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+    toggleAria: 'Change theme (current: {{theme}})'
+  },
+  header: {
+    homeAria: 'SAVR home',
+    navAria: 'Main navigation',
+    guide: 'Guide',
+    download: 'Download',
+    github: 'SAVR on GitHub'
+  },
+  footer: {
+    tagline: 'Private backups for Linux, built on restic.',
+    source: 'Source code',
+    releases: 'Releases',
+    docs: 'Documentation',
+    license: 'CC BY-NC-SA 4.0',
+    privacy: 'No account. No telemetry.',
+    builtOn: 'Built on the open-source restic engine.',
+    version: 'Version {{version}}'
+  },
+  landing: {
+    eyebrow: 'LINUX DESKTOP BACKUP',
+    titleStart: 'Backups that',
+    titleEmphasis: 'prove',
+    titleEnd: 'they work.',
+    subtitle:
+      'Encrypt your folders with restic, verify the data later, and restore what matters. SAVR is a private desktop app for Linux.',
+    download: 'Download for Linux',
+    readGuide: 'Read the guide',
+    trustPrivate: 'No account',
+    trustLocal: 'Encrypted locally',
+    trustOffline: 'Local backups need no network',
+    screenshotAria: 'SAVR desktop application showing the backup home screen',
+    chipEngine: 'restic engine',
+    chipSchedule: 'Scheduled backups',
+    promiseEyebrow: 'STORE. VERIFY. RESTORE.',
+    promiseTitle: 'One app. Three promises.',
+    promiseSubtitle:
+      'A backup is more than a copy. SAVR makes storing, checking, and restoring part of one clear workflow.',
+    storeTitle: 'Store what changed',
+    storeBody:
+      'Pick folders or file types. restic deduplicates unchanged data and compresses the rest, so every snapshot stays small.',
+    verifyTitle: 'Verify what you stored',
+    verifyBody:
+      'Run repository checks, read the results, and see the run that produced each snapshot in the activity log.',
+    restoreTitle: 'Restore what you need',
+    restoreBody:
+      'Browse snapshots, restore selected files, or mount the repository read-only. Files replaced by a restore are set aside, not lost.',
+    featuresEyebrow: 'WHY SAVR',
+    featuresTitle: 'Quietly serious about your data',
+    featuresSubtitle: 'The details that make backups easier to keep and easier to trust.',
+    featureEncryptedTitle: 'Encrypted before storage',
+    featureEncryptedBody:
+      'restic encrypts every repository on your machine. The password never goes to a SAVR server - there is no SAVR server.',
+    featureDedupeTitle: 'Deduplication that survives edits',
+    featureDedupeBody:
+      'Unchanged data is stored once across snapshots. Optional compression runs after deduplication, so it never affects what can be saved.',
+    featureVerifyTitle: 'Verification with answers',
+    featureVerifyBody:
+      'Check the repository, including a sampled full-data check, and read the details when something is wrong.',
+    featureRestoreTitle: 'Restore without friction',
+    featureRestoreBody:
+      'Restore a whole snapshot or a selection, preview replaced files, and inspect the repository in a read-only mount.',
+    featureRepositoriesTitle: 'Local and remote repositories',
+    featureRepositoriesBody:
+      'Use a local folder, SFTP, or REST. Keep several repositories and mirror a backup set to a second location.',
+    featureScheduleTitle: 'Runs even when SAVR is closed',
+    featureScheduleBody:
+      'Per-set systemd user timers run SAVR headlessly, catch up missed runs, and report desktop notifications.',
+    privacyEyebrow: 'PRIVACY BY DESIGN',
+    privacyTitle: 'The keys never leave your machine.',
+    privacyBody:
+      'Repository passwords stay with restic and your system keyring. SAVR has no account, no telemetry, and no cloud service of its own.',
+    privacyPoint1: 'Encrypted locally with restic',
+    privacyPoint2: 'No account, analytics, or third-party trackers',
+    privacyPoint3: 'Repositories are normal restic folders',
+    privacyPoint4: 'Local verification and restore work offline',
+    priorTitle: 'Standing on open-source shoulders',
+    priorBody:
+      'SAVR uses restic and follows ideas from BorgBackup, Vorta, Kopia, Duplicati, and Backrest. This implementation is independent.',
+    priorLink: 'Explore the source',
+    showcaseEyebrow: 'INSIDE SAVR',
+    showcaseTitle: 'Backups, clearly laid out',
+    showcaseBody: 'Home, backup sets, snapshots, and history live in one focused window.',
+    showcaseSnapshotsTitle: 'Snapshots in time',
+    showcaseSnapshotsCaption:
+      'Browse each snapshot, restore a selection, or inspect the repository without writing anything.',
+    showcaseHealthTitle: 'Health and retention',
+    showcaseHealthCaption:
+      'Run repository checks, inspect the results, and see retention previews for every backup set.',
+    downloadEyebrow: 'DOWNLOAD',
+    downloadTitle: 'Take SAVR for a spin',
+    downloadBody:
+      'Download the latest Linux AppImage and make it executable. SAVR is a desktop app, not a browser tab.',
+    downloadButton: 'Download for Linux',
+    releasesButton: 'All releases',
+    downloadMeta: 'Linux x86_64 · AppImage · restic 0.20.0 bundled',
+    installHint:
+      'After downloading, run chmod +x savr-*.AppImage, then start the file. If FUSE is unavailable, use --appimage-extract-and-run.'
+  },
+  guide: {
+    title: 'SAVR user guide',
+    subtitle:
+      'Install SAVR on Linux, connect a restic repository, and run your first verified backup.',
+    backHome: 'Back to home',
+    introTitle: 'A desktop app around restic',
+    introBody:
+      'SAVR stores snapshots in standard restic repositories. You can inspect them with restic, copy them to another disk, or open an existing repository in SAVR.',
+    flowTitle: 'The basic workflow',
+    storeTitle: 'Add a repository',
+    storeBody:
+      'Choose a local folder, an SFTP location, or a REST server. SAVR can initialize a new repository or use an existing restic repository.',
+    verifyTitle: 'Create a backup set',
+    verifyBody:
+      'Pick folders, file types, and exclusions. Preview the selection, then run it now or let a systemd timer run it for you.',
+    restoreTitle: 'Store, verify, restore',
+    restoreBody:
+      'Snapshots appear after the first run. Check the repository from Health, browse a snapshot, and restore only what you need.',
+    sectionsTitle: 'What SAVR can do',
+    installTitle: 'Install the AppImage',
+    installBody:
+      'Download the latest AppImage from Releases, make it executable with chmod +x, and start it. The restic engine is bundled; you do not need to install restic separately.',
+    repositoriesTitle: 'Several repositories',
+    repositoriesBody:
+      'Keep snapshots on more than one disk or server. Each repository has its own password, and every backup set is bound to one repository.',
+    openExistingTitle: 'Existing restic repositories',
+    openExistingBody:
+      'Use an existing repository to open restic repositories, including repositories created by Hafiza. Old backup sets and schedules are not copied by SAVR and need to be recreated; your snapshots stay untouched.',
+    mountTitle: 'Browse and mount',
+    mountBody:
+      'The Browse page can read a snapshot inside SAVR or mount the repository read-only through FUSE. The built-in browser can export files and folders without restoring them.',
+    schedulesTitle: 'Scheduling and headless runs',
+    schedulesBody:
+      'Each backup set can have a systemd user timer. The timer runs SAVR with --run-set, so it works while the window is closed and catches up missed runs.',
+    retentionTitle: 'Health and retention',
+    retentionBody:
+      'Repository checks, retention previews, and pruning live on the Health page. Retention keeps the last, daily, weekly, and monthly snapshots you choose.',
+    securityTitle: 'Security and recovery',
+    securityPassword:
+      'The repository password is the only key. SAVR can remember it in the system keyring or in a private 0600 file for scheduled runs. There is no recovery key.',
+    securityEncryption:
+      'restic encrypts snapshot contents, file names, and repository metadata. The encryption key never leaves restic running on your machine.',
+    securityLimits:
+      'Keep a second copy of important repositories and test a restore. A damaged repository or a forgotten password can make snapshots unrecoverable.',
+    legacyTitle: 'Coming from Hafiza?',
+    legacyBody:
+      'SAVR is the desktop rebuild of Hafiza. Add your existing restic repository with Use an existing repository and enter its password. Snapshot data stays compatible, but SAVR starts with its own app settings and schedules.',
+    faqTitle: 'Questions',
+    faq1Q: 'Does SAVR run in a browser?',
+    faq1A:
+      'No. SAVR is an Electron desktop application for Linux. This website only provides information and downloads.',
+    faq2Q: 'Which Linux distributions are supported?',
+    faq2A:
+      'The AppImage targets x86_64 Linux with a modern desktop. Scheduling uses systemd user timers, and read-only mounting uses FUSE.',
+    faq3Q: 'Can I keep using the restic command line?',
+    faq3A:
+      'Yes. Repositories are standard restic repositories. The restic version bundled with SAVR is included in each release.',
+    faq4Q: 'Is my data uploaded anywhere?',
+    faq4A:
+      'Only when you configure a remote repository such as SFTP or REST. The update check contacts GitHub; SAVR has no telemetry.',
+    faq5Q: 'How do I update SAVR?',
+    faq5A:
+      'Download the latest AppImage from Releases. SAVR can also check for a newer release and show a notice.',
+    faq6Q: 'I forgot my repository password. Can SAVR recover it?',
+    faq6A:
+      'No. restic encryption is not reversible. Use a password manager and keep a second copy of important repositories.',
+    faq7Q: 'Will my Hafiza backups work?',
+    faq7A:
+      'Yes. Hafiza stores its data in restic repositories. Add the repository location with Use an existing repository, and your existing snapshots become available.',
+    docsLink: 'Read the documentation',
+    license: 'License',
+    version: 'Version {{version}}'
+  }
+}
+
+export type MessageShape<T> = {
+  [K in keyof T]: T[K] extends string ? string : MessageShape<T[K]>
+}
+
+export type Messages = MessageShape<typeof en>
+
+export default en

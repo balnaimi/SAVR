@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy website to GitHub Pages
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build site
+    name: Build website
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,30 +32,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check formatting
-        run: npm run format:check
+      - name: Type-check the website
+        run: npm run typecheck:site
 
-      - name: Type-check
-        run: npm run typecheck
+      - name: Run website tests
+        run: npx vitest run tests/unit/site.test.tsx tests/unit/siteI18n.test.ts tests/unit/localizationBoundary.test.ts
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Run unit tests
-        run: npm test
-
-      - name: Run repository security checks
-        run: npm run security:check
-
-      - name: Build site for the repository base path
-        run: npm run build
+      - name: Build the website for the repository base path
+        run: npm run site:build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: site/dist
           include-hidden-files: true
 
   deploy:

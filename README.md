@@ -1,192 +1,202 @@
 # SAVR
 
-**Store. Verify. Restore.** A private, local-first backup vault that runs in your browser.
+**Store. Verify. Restore.** A private, local-first backup desktop app for Linux, powered by
+[restic](https://restic.net).
 
-[Open SAVR](https://balnaimi.github.io/SAVR/) · [Architecture](docs/architecture.md) · [Vault format](docs/vault-format.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP.md)
+[Website](https://balnaimi.github.io/SAVR/) · [Releases](https://github.com/balnaimi/SAVR/releases) · [Guide](https://balnaimi.github.io/SAVR/#guide) · [Architecture](docs/architecture.md) · [Security](docs/security.md) · [Roadmap](ROADMAP.md)
 
 [![CI](https://github.com/balnaimi/SAVR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/balnaimi/SAVR/actions/workflows/ci.yml)
-[![Deploy to GitHub Pages](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml)
+[![Deploy website](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-2f6f55.svg)](LICENSE)
 
-![SAVR overview](docs/images/app-overview.png)
+![SAVR desktop home screen](docs/images/home.png)
 
-SAVR is a browser-native backup application. It stores encrypted snapshots of the folders you
-choose in a vault you control, verifies that data later, and restores files or complete snapshots
-without an account or server. It is installable as a PWA and continues working offline after the
-first load.
+SAVR is a **Linux desktop application**, not a browser application. It wraps the restic backup
+engine in a focused Electron interface for repositories, backup sets, snapshots, verification,
+restore, browsing, retention, and scheduled runs. The interface defaults to English and can be
+switched to Arabic from the sidebar.
 
-SAVR is a clean rebuild of the legacy [Hafiza](https://git.majlis7.net/debe/hafiza) desktop app. The
-name is an acronym of **Store And Verify, Restore**. The GitHub Pages site hosts the interface
-only; your vault data never leaves your device.
+This repository also contains the static product website in [`site/`](site/). GitHub Pages serves
+only that landing, download, and guide site; it does not create or store backups.
 
-The [landing page screenshot](docs/images/landing.png) shows the signed-out entry point.
+SAVR 2.0.0 is the first desktop release. It is a rebuild of the earlier
+[Hafiza](https://git.majlis7.net/debe/hafiza) desktop app with the SAVR identity and interface. The
+briefly published browser-preview release, v1.0.0, is withdrawn and superseded by v2.0.0.
 
-## Highlights
+## Features
 
-- **Folder vaults or browser vaults**
-  - Folder vaults use the File System Access API and live in a normal folder you can copy or sync.
-  - Browser vaults use the Origin Private File System and work in more browsers.
-- **Local encryption by default**
-  - AES-256-GCM for every stored object.
-  - A random 256-bit master key wrapped by a key derived from your passphrase with
-    PBKDF2-HMAC-SHA256 (600,000 iterations by default).
-  - Separate encryption, object-ID, and root-authentication subkeys derived with HKDF.
-  - Encrypted index, manifests, labels, file names, and contents.
-- **Deduplication across snapshots**
-  - Content-defined chunking with 64 KiB to 1 MiB chunks.
-  - Keyed content IDs let unchanged chunks and small edits reuse existing encrypted objects.
-- **Compression**
-  - Objects are gzip-compressed when doing so makes them smaller.
-- **Careful backup selection**
-  - Add folders or use the directory file picker.
-  - Edit exclusion patterns, skip hidden files, preview totals, and see excluded, unreadable, and
-    unsafe-name counts before storing.
-  - Preserve empty directories and detect files that change during a run.
-- **Browse and restore**
-  - Browse a snapshot folder by folder, search inside it, and select individual files.
-  - Restore the whole snapshot or the selection to a folder, with an option to skip existing files.
-  - Download a ZIP archive as a portable fallback.
-- **Verification with useful output**
-  - Verify one snapshot or the whole vault.
-  - Decrypt and hash objects, validate manifests and index data, and check every referenced chunk.
-  - See counts, duration, error details, and the last verification time.
-- **Maintenance**
-  - Delete snapshots, clean up unreferenced encrypted objects safely, rename the vault, and change
-    the password without re-encrypting snapshots. Browser vaults can also be removed from Settings.
-- **English-first interface**
-  - English is always the default on first visit.
-  - Arabic is available from a button in the header; the translation lives only in
-    [`src/i18n/ar.ts`](src/i18n/ar.ts), never in components.
-  - Light, dark, and system themes, responsive layout, RTL support, and keyboard-friendly dialogs.
-- **Offline PWA**
-  - The app shell and fonts are precached; the interface and backup operations work without a
-    network after the first visit.
+- **Desktop application** for Linux x86_64. No server, account, or browser storage.
+- **restic 0.20.0** bundled and checksum-verified at build time.
+- **Multiple repositories** on local disks, SFTP servers, or REST servers.
+- **Deduplication and compression** across snapshots, with a compression selector per set.
+- **Precise backup sets**:
+  - choose folders, file categories, extensions, and exclusions;
+  - set size and age limits;
+  - include hidden files when needed;
+  - preview the selection and exclusion reasons before a run.
+- **Live progress and history**:
+  - scan and transfer progress;
+  - cancellation;
+  - run logs with per-file errors;
+  - a twelve-week activity view and per-set health status.
+- **Verification**:
+  - repository checks, optionally with a sampled full-data pass;
+  - last-check status and readable errors;
+  - retention previews and pruning on the Health page.
+- **Restore with recoverable conflicts**:
+  - restore a whole snapshot or selected files;
+  - preview overwrite policy and destination space;
+  - files that would be replaced are moved to `.savr-replaced/` inside the destination first.
+- **Browsing without restoring**:
+  - built-in snapshot browser with filtering, navigation, and file/folder export;
+  - read-only FUSE mount for use in the file manager, when FUSE is available.
+- **Scheduling**:
+  - systemd user timers per backup set;
+  - headless `savr --run-set <id>` execution while the window is closed;
+  - desktop notifications for scheduled outcomes.
+- **Migrations**:
+  - several repositories with a switcher in the sidebar;
+  - mirror copies to a second repository;
+  - import folder selections from Pika Backup and Vorta as a starting point.
+- **Privacy**:
+  - restic encryption and your repository password;
+  - no account, no telemetry, and no SAVR cloud service;
+  - update checks contact GitHub and fail silently.
+- **English and Arabic**:
+  - English is the default on first launch;
+  - switch languages from the setup screen or sidebar;
+  - Arabic strings live in dedicated locale files only:
+    `src/renderer/src/locales/ar.ts` and `site/src/i18n/ar.ts`.
 
-## Browser support
+## Download
 
-| Feature                               | Chrome / Edge desktop | Firefox                  | Safari             | Mobile browsers             |
-| ------------------------------------- | --------------------- | ------------------------ | ------------------ | --------------------------- |
-| Browser vault (OPFS)                  | Yes                   | Yes                      | Yes                | Yes                         |
-| Folder vault and folder source picker | Yes                   | No                       | No                 | Generally no                |
-| Directory file picker fallback        | Yes                   | Yes                      | Yes                | Varies                      |
-| Restore directly to a folder          | Yes                   | No                       | No                 | Generally no                |
-| ZIP download                          | Yes                   | Yes                      | Yes                | Yes                         |
-| Offline PWA                           | Yes                   | Service worker supported | Add to Home Screen | Installable where supported |
+Get the AppImage from the [latest release](https://github.com/balnaimi/SAVR/releases/latest):
 
-Folder support requires the File System Access API. Where it is unavailable, SAVR keeps working
-with browser storage, the directory file picker, and ZIP downloads. See
-[docs/browser-support.md](docs/browser-support.md) for the complete feature detection and
-fallback matrix.
+```bash
+chmod +x savr-2.0.0-linux-x86_64.AppImage
+./savr-2.0.0-linux-x86_64.AppImage
+```
 
-The automated browser suite currently runs on Chromium. The other paths are designed around
-feature detection but are not yet covered by CI.
+If FUSE is unavailable on the system, run it as:
+
+```bash
+./savr-2.0.0-linux-x86_64.AppImage --appimage-extract-and-run
+```
+
+The current release targets x86_64 Linux. Scheduling requires systemd user timers; read-only
+mounting requires FUSE.
 
 ## Quick start
 
-Requirements: Node.js 22.12 or newer and npm.
+1. **Add a repository.** Pick a local folder, SFTP, or REST target and set its password. You can
+   create a new repository or open an existing restic repository.
+2. **Create a backup set.** Choose folders and file types, then preview the selection.
+3. **Back it up.** Run the set immediately or schedule it with a systemd timer.
+4. **Verify it.** Use the Health page to check the repository and review any problems.
+5. **Restore it.** Open a snapshot, browse its files, and restore what you need or mount the
+   repository read-only.
+
+The [website guide](https://balnaimi.github.io/SAVR/#guide) covers the same workflow with more
+detail.
+
+## Existing Hafiza and restic repositories
+
+SAVR uses restic, so it can open existing restic repositories, including repositories created by
+Hafiza. In the setup screen choose **Use an existing repository** and enter the repository location
+and password.
+
+Your existing snapshots remain untouched. SAVR starts with its own settings, so old backup sets,
+schedules, and saved passwords from Hafiza are not imported automatically; recreate those sets in
+SAVR. The restic command line can still inspect and maintain the same repositories.
+
+## Security and privacy
+
+- Snapshot data, file names, and repository metadata are encrypted by restic.
+- The repository password stays local. SAVR can save it in the system keyring, and also writes a
+  private `0600` file for scheduled runs that start without an unlocked keyring. If no keyring is
+  available, SAVR can store the password in that private file with the user's explicit choice.
+- The Electron renderer runs with `contextIsolation` and `sandbox` enabled, without Node
+  integration. All restic and filesystem access goes through a typed, validated IPC surface in the
+  main process.
+- restic runs without a shell. The password is passed through a temporary `0600` file referenced
+  by `RESTIC_PASSWORD_FILE`.
+- There is no telemetry or analytics. The update check is a single request to the public GitHub
+  Releases API and is disabled by `SAVR_DISABLE_UPDATES=1`.
+- The password is the only key. There is no recovery key.
+
+See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md) for the full model.
+
+## Development
+
+Requirements:
+
+- Node.js 22.12 or newer (CI uses Node.js 24);
+- npm;
+- Linux desktop with a display for the Electron UI tests;
+- the restic binary is fetched with a pinned SHA-256 checksum.
 
 ```bash
 npm ci
+npm run prepare:electron   # fetch the Electron runtime if it is not installed
+npm run prepare:engine     # fetch restic 0.20.0 and verify its checksum
 npm run dev
 ```
 
-Then open the local URL printed by Vite. To produce and preview the production build:
+The website and desktop app are both in this package:
 
 ```bash
-npm run build
-npm run preview
+npm run site:dev       # landing site at http://localhost:4174/
+npm run site:build     # production website into site/dist
+npm run build          # Electron main, preload, and renderer into out/
+npm run package:linux  # Linux AppImage into release/ (includes a package-content check)
 ```
 
-The production build uses `/SAVR/` as its base path by default. Override it when hosting under a
-different path:
-
-```bash
-BASE_PATH=/my-vault/ npm run build
-```
-
-The first browser session needs a secure context (`https://` or `localhost`) for Web Crypto, the
-File System Access API, and service workers.
+The screenshots in [docs/images](docs/images) are generated from a demo repository; no personal data
+is included.
 
 ## Testing and quality checks
 
 ```bash
-npm run format:check   # Prettier
-npm run typecheck      # TypeScript
-npm run lint           # ESLint
-npm test               # Unit, integration, locale, and repository checks
-npm run test:e2e       # Playwright browser tests
-npm run security:check # Secret and forbidden-path scan
-npm run verify         # All of the above, including the browser suite
+npm run check           # format, types, lint, unit tests, app build, site build, security scan
+npm run test:integration # real restic 0.20.0 backup, scan, and dedupe tests
+npm run test:e2e        # Electron smoke test; requires a display
+npm run verify          # all of the above
 ```
 
-Playwright needs its browser installed once:
+On a headless Linux machine, run the UI test through Xvfb:
 
 ```bash
-npx playwright install chromium
+xvfb-run -a npm run test:e2e
 ```
 
-If your Playwright browsers are stored in a custom directory, set
-`PLAYWRIGHT_BROWSERS_PATH` to that directory before running the browser suite.
+The test suite covers selection rules, content detection, restic argument construction, parsing,
+restore safety, scheduling/CLI behavior, IPC wiring, locale parity, website behavior, Arabic
+localization isolation, and release metadata. The restic integration suite creates a real
+repository and verifies that backups contain exactly the selected files and deduplicate correctly.
 
-The unit suite covers chunking, encryption, vault lifecycle, verification, cleanup, restore, ZIP
-creation, locale key parity, localization isolation, theme handling, and version metadata. The
-browser suite covers a browser vault from creation through verification, ZIP restore, deletion and
-cleanup; a folder vault with direct restoration, settings changes and remembered unlocking; the
-English-to-Arabic switch against mobile overflow; and offline loading through the service worker.
+## Architecture
 
-The security check scans every candidate file for common credential formats, forbidden filenames,
-and the actual local GitHub token when a `.cache/github-token` file is present. It never prints the
-token.
+The app is split into three processes:
 
-## How it works
+```text
+src/main/       Electron main process, restic runner, repository stores, scheduling, IPC
+src/preload/    Typed contextBridge API exposed as window.api
+src/renderer/   React UI (English/Arabic, light/dark themes)
+src/shared/     Shared types and IPC channel names
+site/           Static React/Vite landing website for GitHub Pages
+```
 
-1. Pick a vault folder (or choose browser storage) and set a vault password.
-2. Choose source folders in **New snapshot**. SAVR scans metadata locally and shows a preview.
-3. Storing a snapshot splits files into content-defined chunks, removes duplicates, compresses
-   useful chunks, encrypts every object, and writes new objects plus a manifest. A small encrypted
-   index records the snapshot.
-4. **Verify** reads stored objects, checks authentication tags and content IDs, validates
-   manifests, and reports anything missing or damaged.
-5. **Restore** decrypts only the files being restored and writes them to a folder or a ZIP.
-
-All engine code runs in the tab. Vault objects are content-addressed encrypted files under
-`objects/`; the non-secret `savr.json` root file stores the KDF parameters, wrapped master key,
-current index reference, and an authenticated MAC. The exact layout is documented in
-[docs/vault-format.md](docs/vault-format.md).
-
-## Privacy and security
-
-- No accounts, telemetry, analytics, uploads, or third-party scripts.
-- Passwords are used only in memory and are never stored. The app remembers the last vault
-  location (a browser handle or a browser-storage marker) in IndexedDB to make unlocking easier.
-- The production HTML includes a strict Content Security Policy. Assets, fonts, and the service
-  worker are served from the same origin.
-- GitHub Pages only serves the static application. There is no backend that can receive your vault.
-- The password is the only way to decrypt a vault. There is no recovery key, so keep it safe.
-- See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md) for the threat model,
-  browser limitations, and reporting instructions.
-
-## Known limitations
-
-- A vault password cannot be recovered.
-- Browser vaults cannot currently be exported as a portable folder. They can be deleted from
-  Settings, and folder vaults are removed by deleting their folder. Folder vaults are recommended
-  for important data.
-- Scheduled and background backups are not available in this web version.
-- Original modification timestamps are shown from snapshots but cannot be written back by a web
-  app; restored files receive the time of restoration.
-- SAVR does not read legacy Hafiza or restic repositories. Keep those backups with Hafiza or the
-  restic CLI until their data has been copied into a new SAVR vault and verified.
-- Symlink metadata and mount-level browsing (such as FUSE) are not available through browser
-  filesystem APIs; SAVR relies on the handles the browser exposes.
+The renderer never spawns a process and never sees a repository password. Main-process functions
+validate every IPC request, and every response is a typed result. For details, read
+[docs/architecture.md](docs/architecture.md).
 
 ## Versioning and releases
 
 SAVR follows [Semantic Versioning](https://semver.org/):
 
-- **Major** for incompatible storage, cryptographic, or vault-format changes.
-- **Minor** for new features and compatible workflow improvements.
-- **Patch** for fixes, hardening, copy changes, and documentation.
+- **Major** for incompatible storage, IPC, or workflow changes.
+- **Minor** for new features and compatible improvements.
+- **Patch** for fixes, hardening, and documentation.
 
 ```bash
 npm run release:patch
@@ -194,80 +204,53 @@ npm run release:minor
 npm run release:major
 ```
 
-The release script requires a clean working tree, runs the full verification suite, updates
-`package.json`, `package-lock.json`, and `CHANGELOG.md`, then commits and tags `vX.Y.Z`. It pushes
-when a remote is available. See [docs/releasing.md](docs/releasing.md) for the complete checklist.
+The release script requires a clean tree, runs the full verification suite, moves `CHANGELOG.md`
+notes into a dated section, updates `package.json` and `package-lock.json`, then commits and tags
+`vX.Y.Z`. The release workflow builds the AppImage and attaches it, plus a SHA-256 checksum, to the
+GitHub release. See [docs/releasing.md](docs/releasing.md).
 
-The runtime and toolchain use current stable releases. TypeScript is intentionally pinned to
-6.0.3, the newest release supported by the current stable `typescript-eslint` parser; it will be
-advanced when upstream support is available. Dependabot handles grouped minor and patch updates.
-`npm audit` reports no vulnerabilities for runtime or development dependencies at this release.
+Dependencies follow current stable releases. TypeScript is pinned to 6.0.3 because the current
+stable TypeScript ESLint parser supports versions below 6.1; `@types/node` tracks the Node.js 24
+runtime bundled by Electron. Dependabot is configured to skip those major updates until upstream
+support lands. Restic is pinned in [`vendor/versions.json`](vendor/versions.json).
 
-## Deployment
+## Website
 
-The repository ships two GitHub Actions workflows:
+The `site/` directory contains the landing page, download section, and guide. It is built with
+Vite and React, uses the same English/Arabic and light/dark preferences, and imports the application
+screenshots. The GitHub Pages workflow builds it with the repository name as the base path. It does
+not contain the browser-preview vault implementation.
 
-- `.github/workflows/ci.yml` runs formatting, type checking, lint, unit tests, security checks,
-  the production build, and the browser suite for pushes and pull requests.
-- `.github/workflows/pages.yml` builds the app for the repository base path and deploys `dist` to
-  GitHub Pages after checks pass.
+## Prior art
 
-Enable GitHub Pages with **GitHub Actions** as the source. The workflow derives the base path from
-the repository name, so forks under a different repository name work without code changes.
+SAVR uses restic and borrows product ideas from the open-source backup community:
 
-## Project structure
-
-```text
-src/
-  App.tsx              App shell, navigation, and operation orchestration
-  components/          Shared UI: header, modal, icons, toasts, progress, dialogs
-  i18n/                English catalog and isolated Arabic catalog
-  lib/                 Vault engine, cryptography, chunking, storage adapters, restore, validation
-  pages/               Landing, vault pages, creation, backup, restore, settings, guide
-  styles/              Tokens, base components, landing, and app styles
-  theme/               Light, dark, and system theme provider
-tests/
-  unit/                Vitest suites for the engine, UI helpers, and repository policy
-  e2e/                 Playwright browser tests
-  fixtures/            Small non-sensitive test data
-docs/                  Architecture, format, security, browser support, and release docs
-scripts/               Icon generation, social image generation, security check, release automation
-```
-
-## Prior art and inspiration
-
-The product direction is informed by open-source backup tools and the lessons they have already
-taught the community:
-
-- [restic](https://restic.net) for encrypted content-addressed snapshots and regular
-  `check --read-data` style verification.
+- [restic](https://restic.net) for encrypted, deduplicated snapshots and repository checks.
 - [BorgBackup](https://www.borgbackup.org), [Vorta](https://vorta.borgbase.com), and
-  [Pika Backup](https://apps.gnome.org/PikaBackup/) for approachable backup plans and restore
+  [Pika Backup](https://apps.gnome.org/PikaBackup/) for backup sets, schedules, and restore
   workflows.
-- [Kopia](https://kopia.io) for exposing compression, verification, and repository maintenance as
-  first-class controls.
-- [Duplicati](https://duplicati.com) for broad storage scenarios and retention policies.
-- [Backrest](https://github.com/garethgeorge/backrest) for a clear, browser-based operations view.
+- [Kopia](https://kopia.io) for exposing retention, compression, and verification as first-class
+  controls.
+- [Duplicati](https://duplicati.com) for multiple repositories, retention policies, and broad
+  destination choices.
+- [Backrest](https://github.com/garethgeorge/backrest) for presenting backup operations, history,
+  and health in one clear UI.
 
-These projects inspired ideas and product choices; SAVR does not copy their code and is not wire
-compatible with their repositories. [ROADMAP.md](ROADMAP.md) records the priorities that came out
-of this comparison.
+The [roadmap](ROADMAP.md) lists the next product improvements.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Repository-wide rules include:
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Repository rules include:
 
-- All code, comments, documentation, commit messages, and release notes are English.
-- Arabic UI strings live only in `src/i18n/ar.ts`; add new keys to both locale catalogs.
-- The interface defaults to English and remembers an explicit language change.
-- Tests are required for behavior changes; run `npm run verify` before opening a pull request.
-- Never commit secrets, credentials, local caches, reference repositories, or generated artifacts.
+- all code, comments, documentation, commit messages, and release notes are English;
+- Arabic UI text lives only in the two dedicated `ar.ts` locale files;
+- the desktop app defaults to English and the website keeps an explicit language switch;
+- tests are required for behavior changes; run `npm run verify` before opening a pull request;
+- never commit secrets, `.cache`, `.reference`, downloaded binaries, or build output.
 
 ## License
 
-The application code is licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Third-party components retain
-their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/`
-directory.
-
-SAVR is an independent rebuild. The original Hafiza project was created by the same author.
+The application and website code is licensed under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The bundled restic engine is
+licensed under BSD-2-Clause. Electron, Chromium, and other third-party components keep their own
+licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` directory.

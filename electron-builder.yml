@@ -1,0 +1,32 @@
+appId: com.balnaimi.savr
+productName: SAVR
+directories:
+  buildResources: build
+  output: release
+files:
+  - 'out/**'
+  - 'package.json'
+asar: true
+npmRebuild: false
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+  # The backup engine: a single static binary, verified by scripts/fetch-restic.mjs.
+  - from: vendor/restic
+    to: restic
+  - from: licenses
+    to: licenses
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: LICENSE
+    to: LICENSE
+linux:
+  target:
+    - AppImage
+  category: Utility
+  synopsis: Private, local-first desktop backup powered by restic
+  syncDesktopName: true
+  icon: build/icons
+  executableName: savr
+appImage:
+  artifactName: savr-${version}-linux-${arch}.${ext}

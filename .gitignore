@@ -1,14 +1,21 @@
 node_modules
+out
 dist
+release
+site/dist
+.npm-cache
+.npm-logs
+.electron-cache
+.cache
+.reference
+.scratch
 coverage
 playwright-report
 test-results
-blob-report
+*.log
+*.tsbuildinfo
 
-# Local secrets and reference material
-.cache/
-.reference/
-.scratch/
+# Local secrets - never commit
 .env
 .env.*
 *.pem
@@ -20,9 +27,6 @@ id_rsa.pub
 id_ed25519
 id_ed25519.pub
 
-# Local tooling
-.npm-cache/
-.npm-logs/
-*.log
-.DS_Store
-Thumbs.db
+# Downloaded build inputs
+vendor/restic
+vendor/restic.bz2

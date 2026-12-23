@@ -1,5 +1,0 @@
-# Roadmap
-
-- Store
-- Verify
-- Restore

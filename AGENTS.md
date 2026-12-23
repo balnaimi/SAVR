@@ -1,47 +1,50 @@
 # Agent guidance
 
-This file describes the repository rules for coding agents and contributors.
+Read this before changing SAVR.
 
-## Start here
+## Project shape
 
-1. Read [README.md](README.md) for the product and commands.
-2. Read [docs/architecture.md](docs/architecture.md) and [docs/vault-format.md](docs/vault-format.md)
-   before changing storage, cryptography, or snapshot behavior.
-3. Read [CONTRIBUTING.md](CONTRIBUTING.md) for repository rules.
+SAVR is a Linux desktop backup application:
 
-## Non-negotiable rules
+- `src/main/`: Electron main process, restic execution, repository stores, scheduling, and IPC.
+- `src/preload/`: typed `window.api` bridge.
+- `src/renderer/`: React interface.
+- `site/`: static landing/download/guide website for GitHub Pages.
+- `tests/`: Vitest suites plus the Playwright Electron test.
+
+It is not a browser application. Do not add browser vaults, browser storage, PWA backup features, or
+vault creation to the website.
+
+## Required rules
 
 - Use English for code, comments, documentation, tests, commits, and release notes.
-- Arabic UI text lives only in `src/i18n/ar.ts`. Do not add Arabic anywhere else.
+- Arabic UI text belongs only in `src/renderer/src/locales/ar.ts` and `site/src/i18n/ar.ts`.
 - Keep English as the default interface language.
-- Store every interface string in the locale catalogs, not in components.
-- Include unit tests and, when browser behavior changes, Playwright coverage.
-- Run `npm run verify` (formatting, types, lint, unit tests, build, and browser tests) before
-  declaring a change complete.
-- Follow semantic versioning. Update `CHANGELOG.md` under `## [Unreleased]`; do not invent a version
-  without maintainer direction.
-- Never commit secrets, `.cache/`, `.reference/`, generated output, or local browser caches. Use
-  `npm run security:check`.
-- Keep public repositories free of private data.
+- Put every interface string in the locale catalogs.
+- Add tests for behavior changes. Run `npm run verify` before declaring work complete.
+- Update `CHANGELOG.md` under `## [Unreleased]` for user-visible changes. Follow semantic versioning.
+- Never commit secrets, `.cache`, `.reference`, downloaded binaries, or build output.
+- Keep the repository public-safe.
 
-## Engineering constraints
+## Technical constraints
 
-- The engine in `src/lib/` is UI-agnostic and testable with `MemoryVaultStore`.
-- All browser-only APIs need feature detection and a fallback where feasible.
-- Do not replace the content-defined chunker, encryption, or session semantics without a format
-  version and migration plan.
-- Cross-tab consistency relies on the Web Lock and root/index freshness checks. Preserve both.
-- Production builds must keep the injected Content Security Policy and offline service worker.
-- The default KDF is PBKDF2-SHA256 with 600,000 iterations. Tests may use fewer iterations for
-  speed; production code must not lower the default.
+- Preserve the Electron hardening in `src/main/index.ts` and `src/preload/`.
+- restic runs without a shell; passwords travel through `RESTIC_PASSWORD_FILE` temporary files.
+- Keep scheduling behavior and exit codes in `src/main/cli.ts` and `src/main/system/schedule.ts`.
+- File selection and manifests belong to `src/main/filter/`.
+- Keep the AppImage target and the bundled restic version pinned in `vendor/versions.json`.
+- The website is static and must not create or store backups.
+- Avoid adding a styling framework; use the existing CSS tokens.
 
-## Verification commands
+## Verification
 
 ```bash
 npm run check
+npm run test:integration
 npm run test:e2e
-npm run security:check
 npm run verify
 ```
 
-See [docs/releasing.md](docs/releasing.md) for release automation.
+`npm run test:e2e` needs a display; use `xvfb-run -a` on headless Linux.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/releasing.md](docs/releasing.md).

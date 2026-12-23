@@ -1,143 +1,137 @@
 # Security model
 
-SAVR is a local-first backup tool. This document describes what it protects, what it does not
-protect, and the operational habits that make the most of it.
+SAVR is a local-first Linux desktop application. This document explains what it protects, which
+boundaries it trusts, and which limitations remain.
 
 ## Assets
 
-- File contents and names inside snapshots.
-- Snapshot labels, source folder labels, and the vault name.
-- The backup selection, which is stored inside encrypted manifests and index data.
-- The vault password and the random master key.
+- Snapshot contents, file names, directories, and timestamps inside restic repositories.
+- Repository passwords and mirror passwords.
+- Local app configuration: repository definitions, backup sets, schedules, history, and run logs.
+- The bundled restic engine and the integrity of its downloads.
 
-## Adversaries considered
+## Trust boundaries
 
-- Someone who can read the vault files after they are written but does not know the password.
-- Network observers: there is no upload path, so vault traffic is not part of the app's design.
-- Accidental exposure through copied or synced vault folders: objects are encrypted, file names
-  inside snapshots are not present in clear text.
-- Tampering with a stored object, object name, manifest, index, or root pointer.
+- The operating-system user account, its file permissions, and its system keyring.
+- The local filesystem and any network destination the user explicitly configures.
+- The GitHub account that controls the website, release workflow, and source repository.
+- Electron, Chromium, Node.js, restic, and installed system libraries.
 
-## Adversaries and scenarios not covered
+SAVR does not run a server and has no hosted account system.
 
-- A compromised device, browser, operating system, or browser extension while the vault is
-  unlocked.
-- Malicious code served from the same origin, including a compromised hosting account or a
-  tampered deployment. The app is static code; users who need stronger deployment assurance
-  should self-host a reviewed build.
-- A full rollback of the vault folder to a previous consistent state. Without an external
-  freshness anchor, SAVR cannot distinguish an old valid root from the current one.
-- An attacker who learns the password through phishing, keylogging, shoulder surfing, or reuse
-  against another service.
-- Total loss of the vault folder, browser storage, or password. Encryption protects
-  confidentiality, not availability.
-- Memory extraction after unlock. JavaScript cannot guarantee zeroization of all copies of keys
-  or plaintext. Locking drops application references, but the browser process controls memory.
+## Encryption and repository protection
 
-## Cryptography
+SAVR delegates repository cryptography to restic. The repository password encrypts file contents,
+file names, and repository metadata. Restoring data without the password is not expected to be
+feasible.
 
-The vault uses browser Web Crypto primitives:
+SAVR never implements a custom cipher or password hash. The security of the repository therefore
+depends on restic and its cryptography, kept current through the pinned engine version.
 
-- **Password KDF:** PBKDF2-HMAC-SHA256. Production vaults use 600,000 iterations and a random
-  32-byte salt. Passwords are NFKC-normalized.
-- **Master key:** a random 256-bit key generated with `crypto.getRandomValues`. It is wrapped with
-  AES-256-GCM under a password-derived key. The wrap uses AAD `savr:key-wrap:v1:<vault id>`.
-- **Subkeys:** HKDF-SHA-256 expands the master key into separate AES-GCM encryption, HMAC object-ID,
-  and HMAC root-authentication keys. The HKDF salt is vault-specific and each purpose has its own
-  `info` string.
-- **Encryption:** AES-256-GCM with a fresh 12-byte nonce for every object write. The object header
-  prefix and ASCII object ID are authenticated as additional data.
-- **Integrity of IDs:** object IDs are HMAC-SHA-256 over uncompressed plaintext, truncated only by
-  the standard SHA-256 output length (64 lowercase hexadecimal characters).
-- **Root integrity:** a root MAC over the canonical root fields ties the KDF parameters, wrapped
-  key, vault ID, timestamps, and current index pointer together.
+The password is used by the main process:
 
-No custom stream cipher, home-grown block cipher, or password hash is implemented here. The custom
-parts are the format encoding, chunking, session lifecycle, and UI.
+- repository passwords are passed to restic through a temporary `0600` file referenced by
+  `RESTIC_PASSWORD_FILE`;
+- child processes are started without a shell;
+- inherited restic password variables are removed from the child environment so an unrelated parent
+  environment cannot override the configured password;
+- temporary password files are deleted when the command finishes.
 
-## Data at rest
+## Where passwords are stored
 
-The root file and encrypted objects sit in the chosen vault folder. Inside a browser vault they
-live in the origin's private file system. The following are not encrypted:
+SAVR stores passwords only when the user chooses to remember them:
 
-- KDF salt and iteration count;
-- vault ID and timestamps;
-- the wrapped master key;
-- the current index ID;
-- object counts and encrypted object sizes;
-- the fact that two chunks or objects are identical inside the same vault, because identical
-  plaintext produces the same keyed ID.
+1. **System keyring.** Electron `safeStorage` encrypts the password and SAVR stores the ciphertext in
+   `credentials.json` inside the app data folder. Decryption uses the OS keyring.
+2. **Private fallback file.** SAVR also writes a `0600` file in its data directory so a systemd timer
+   can run while the user's keyring is locked. The file is readable only by the same operating-system
+   user.
 
-File names, snapshot labels, source names, modification times, and directory structure are
-encrypted inside the manifest or index object. SAVR does not attempt to hide access patterns,
-storage volume, or the frequency of updates.
+If no system keyring is available, SAVR can use the private fallback file as the user's explicit
+choice. The setup and settings screens label this option.
 
-## Session handling
+Passwords are not stored in repository metadata, backup sets, settings, history, logs, or the
+website. A password can still exist in process memory and in the input state of a form while it is
+being edited.
 
-- A password is used in the unlock dialog and the create-vault form, then held only in component
-  state until the form is discarded. It is not written to local storage, IndexedDB, cookies, logs, or
-  the URL.
-- The master key and subkeys exist in memory while the vault is unlocked. The browser's own
-  password manager is outside SAVR's control.
-- The last vault location is stored in IndexedDB so the user can return to it. For a folder vault,
-  that means a directory handle, not a password. For a browser vault, it is a marker.
-- Locking returns to the landing page and drops the session. The vault data remains on disk.
-- The app makes no API calls to a backend. The browser may check for a new service worker or fetch
-  static assets when online; the service worker also serves the app offline.
+## Electron hardening
 
-## Browser storage
+The renderer window is created with:
 
-Browser vaults are stored through the Origin Private File System. They are tied to the browser
-profile and origin, are not visible in a normal file manager, and can be cleared by the user or
-the browser. SAVR can request persistent storage, but persistence is a request, not a guarantee.
+- `contextIsolation: true`;
+- `sandbox: true`;
+- `nodeIntegration: false`;
+- a preload script that exposes only the typed `window.api` bridge.
 
-For important data, use a folder vault: it is a normal directory that can be copied to another
-drive or synced by a separate tool. A browser vault should not be the only copy of anything
-important.
+Every IPC channel validates its arguments in the main process and returns a typed result. The
+renderer cannot spawn restic, read a repository path directly, or retrieve a stored password. The
+main process owns process creation, filesystem access, and keyring access.
 
-## Integrity and recovery
+New windows are denied, external links are restricted to `http` and `https`, and the renderer cannot
+navigate away from the local application page.
 
-- Verification detects corruption, missing objects, mismatched content IDs, and broken references.
-  It cannot recreate data that is gone.
-- Cleanup is conservative: if a manifest is missing or unreadable, cleanup aborts.
-- A successful verification is a point-in-time result. It does not prevent later bit rot or
-  deletion.
-- Keep an independent copy of the vault folder. Encryption is not a substitute for a second copy.
-- Test a restore periodically. A backup that has never been restored is an untested backup.
+Mounted repositories are read-only and are disposed when the application quits.
 
-## Supply chain and repository hygiene
+## Network activity
 
-- The app has a small runtime dependency set: React, fflate, picomatch, Workbox, and two bundled
-  font families. Source licenses are recorded in `THIRD_PARTY_NOTICES.md`.
-- `npm audit` is run by contributors; the current lockfile reports no vulnerabilities for runtime
-  or development dependencies. Dependabot proposes updates.
-- `npm run security:check` scans candidate files for common token formats, private key blocks, and
-  forbidden filenames or paths. If `.cache/github-token` exists locally, the actual token value is
-  checked against the tree without ever being printed.
-- No credentials, `.env` files, local caches, or reference checkouts are tracked by Git.
-- The production HTML receives a restrictive Content Security Policy. Scripts are limited to the
-  same origin and there are no inline event handlers.
-- React escapes rendered file names and labels. SAVR does not use `dangerouslySetInnerHTML` to
-  render vault data. Restore paths are validated and ZIP files are created, not extracted, by the
-  app.
+The build fetches these inputs from the network:
 
-## Operational recommendations
+- npm dependencies;
+- Electron for the build and packaging;
+- restic 0.20.0, verified against the SHA-256 digest in `vendor/versions.json`.
 
-- Use a long, unique passphrase stored in a password manager.
-- Prefer a folder vault on a drive that is not the only location of the data; copy it to a second
-  location after verifying a restore.
-- Verify the vault after large imports and before relying on it for a restore.
-- Use **Clean up unused data** after deleting snapshots to reclaim space.
-- Keep the browser and operating system up to date.
-- Do not paste recovery-critical passwords into untrusted sites and do not run modified copies of
-  the app.
+At runtime:
+
+- local repositories require no network access;
+- SFTP, REST, and mirror operations use the network only when configured by the user;
+- the update check sends an unauthenticated GET request to the public GitHub Releases API for this
+  repository and stops after eight seconds;
+- SAVR has no telemetry, analytics, crash reporting, or remote logging.
+
+`SAVR_DISABLE_UPDATES=1` disables the update check. An offline environment can remove it entirely.
+
+## Update and release integrity
+
+SAVR 2.0.0 informs the user about newer GitHub releases but does not replace its own executable. The
+user downloads the AppImage manually and can compare it with the SHA-256 file attached to the
+release.
+
+The release workflow builds from the tagged commit and uploads the artifact. The repository does not
+contain a signed update feed in this release. Treat the release page, its assets, and the GitHub
+account as part of the trust boundary.
+
+## Local data and recovery
+
+- Repository data is only as available as the storage under the configured location.
+- Browser-style sync is not involved. Local copies and remote repositories are separate restic
+  repositories.
+- The private `0600` fallback file is a deliberate convenience for scheduled runs. Users who do not
+  want that file on disk should leave "Remember password" unchecked and enter the password as needed.
+- There is no recovery key. A forgotten repository password means the snapshots cannot be opened.
+- Verification detects corruption, missing data, and broken references that restic can inspect; it
+  cannot reconstruct lost data.
+- A successful check is a point-in-time result. Keep a second copy of important repositories and
+  test a restore periodically.
+
+## Known limitations
+
+- A compromised user session, Electron runtime, system keyring, kernel, or display server can observe
+  data while the app is running.
+- A malicious local process running as the same user can read the `0600` fallback file and app data.
+- The app data files are not encrypted as a whole. Repository passwords are protected by the keyring
+  or file permissions; backup set names, paths, and history are stored as plain JSON.
+- Repository access patterns, sizes, and the number of snapshots are visible to someone who can
+  inspect the storage location, as with any restic repository.
+- The update check tells GitHub that the app was opened, subject to GitHub's own policies. Use the
+  disable flag if that matters.
+- The application is not sandboxed from the user's other data. A bug in a repository path or
+  scheduling configuration can operate on files the user can access.
 
 ## Reporting a vulnerability
 
-Use GitHub's private vulnerability reporting for this repository:
+Use GitHub's private vulnerability reporting:
 
 [Report a security issue](https://github.com/balnaimi/SAVR/security/advisories/new)
 
-Do not publish a working exploit before a fix is available. Include the affected version, browser,
-steps to reproduce, and the security impact. Do not include real vault passwords or personal data
-in reports; use synthetic test data.
+Include the version, Linux distribution, reproduction steps, and impact. Use synthetic data and do
+not include real repository passwords.

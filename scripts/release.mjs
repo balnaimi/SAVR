@@ -54,9 +54,8 @@ const existingTag = execFileSync('git', ['tag', '--list', `v${next}`], { encodin
 if (existingTag) fail(`Tag v${next} already exists.`)
 
 if (!skipChecks) {
-  console.log('\nRunning checks before changing the version...\n')
+  console.log('\nRunning the full verification suite before tagging...\n')
   run('npm', ['run', 'verify'])
-  run('npm', ['run', 'security:check'])
 }
 
 const today = new Date().toISOString().slice(0, 10)

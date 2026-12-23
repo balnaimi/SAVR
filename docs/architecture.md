@@ -1,188 +1,229 @@
 # Architecture
 
-SAVR is a static React application with a browser-native backup engine. There is no server-side
-component and no network service between the UI and the data.
+SAVR is a Linux desktop application built with Electron. It is a focused front end around the
+bundled [restic](https://restic.net) engine. There is no server, database, browser vault, or
+network service owned by the project.
 
-## Runtime layers
+## Processes
 
 ```text
-React pages and dialogs
-        |
-        v
-Vault session and UI orchestration (src/App.tsx, src/pages/*)
-        |
-        v
-Vault engine (src/lib/vault.ts)
-  |-- cryptography (src/lib/crypto.ts)
-  |-- content-defined chunker (src/lib/chunker.ts)
-  |-- validation, paths, manifests, tree helpers
-  |-- restore and ZIP assembly (src/lib/restore.ts)
-        |
-        v
-VaultStore interface (src/lib/store.ts)
-  |-- FsaVaultStore for File System Access and OPFS handles
-  |-- MemoryVaultStore for unit tests
+Electron main process (src/main)
+  - restic child processes, repository/settings stores, systemd timers
+  - restore safety, FUSE mounting, update checks
+  - IPC handlers and application window
+
+Preload bridge (src/preload)
+  - exposes a typed window.api to the renderer
+  - every method returns Result<T>
+
+Renderer (src/renderer)
+  - React UI, pages, dialogs, English and Arabic catalogs
+  - never accesses the filesystem or spawns a process itself
+
+Shared contract (src/shared)
+  - TypeScript request/response types and channel names
 ```
 
-Browser-only adapters sit beside the engine:
+The browser window runs with `contextIsolation: true`, `sandbox: true`, and `nodeIntegration:
+false`. The main process is the only place with filesystem, process, and keyring access.
 
-- `src/lib/files.ts` scans filesystem handles or picker files into a backup plan.
-- `src/lib/locations.ts` manages browser vault discovery and IndexedDB handle persistence.
-- `src/lib/fsRestore.ts` adapts a directory handle to the restore destination interface.
-- `src/lib/browser.ts` contains feature detection, picker calls, downloads, and storage queries.
-- `src/lib/locks.ts` wraps vault operations in a Web Lock.
+## Repository and settings storage
 
-The engine does not import React, DOM UI state, or localization. It throws `SavrError` codes that
-the UI maps through the locale catalogs.
+Application data lives in Electron's user-data directory (`app.getPath('userData')`), which on Linux
+is normally under `~/.config/SAVR`. The main process sets the name to SAVR before startup.
 
-## Data model
+Typical files:
 
-The engine's central type is `VaultSession`:
-
-```ts
-interface VaultSession {
-  store: VaultStore
-  root: VaultRoot
-  keys: VaultKeys
-  index: VaultIndex
-}
+```text
+~/.config/SAVR/
+  settings.json
+  repositories.json
+  active-repository.json
+  sets.json
+  history.json
+  mirror.json
+  credentials.json          safeStorage-encrypted passwords on the local keyring
+  password-<id>             private 0600 fallback for scheduled runs
+  mirror-password           private 0600 fallback for the mirror
+  restic-cache/             restic metadata cache
+  logs/                     per-command logs
+  tmp/                      temporary selection manifests
 ```
 
-A `VaultStore` exposes root metadata, encrypted objects, object listing, and deletion. The root file
-is JSON; objects are opaque encrypted files. The store knows nothing about snapshots or media
-types.
+Repositories themselves live wherever the user configured them: a local folder, an SFTP target, or
+a REST server. SAVR does not store snapshot data in its own data directory unless the user chose a
+folder there.
 
-`VaultIndex` holds the vault name and snapshot summaries. Each snapshot points to an encrypted
-manifest object that lists files, chunks, sizes, timestamps, and directories. Chunk objects are
-content-addressed by HMAC.
+Settings and metadata files are written through a temporary file followed by a rename, so an
+interrupted write cannot truncate the previous JSON file. The files contain repository definitions,
+backup sets, history, and app preferences; repository passwords are not written to them.
 
-The browser layer keeps only a directory handle, not a password. The session keys and decrypted
-index live in memory until the user locks the vault or reloads the page.
+## restic integration
 
-## Snapshot lifecycle
+`src/main/restic/binary.ts` finds the bundled binary:
 
-1. The UI builds a `BackupPlan` from filesystem handles or selected files. Scanning performs
-   exclusion filtering, hidden-name filtering, metadata collection, and duplicate path checks.
-2. `createSnapshot` refreshes the session from the current root and index.
-3. It lists existing object IDs to initialize the deduplication set.
-4. Each file is streamed through the chunker. New chunk IDs are encrypted and written once.
-   Existing IDs are reused. A repeat of a new ID inside the same snapshot is also reused.
-5. The manifest is serialized, compressed, encrypted, and written as an object.
-6. A new snapshot summary is appended to the index, the index is encrypted and written as a new
-   object, and finally the authenticated root file is updated to point at it.
+- in a packaged app: `resources/restic`;
+- in development: `vendor/restic` (installed by `npm run prepare:engine`).
 
-The root file is written last. A crash before that leaves unreferenced objects but no incomplete
-snapshot. Cleanup removes those objects conservatively.
+The version and SHA-256 checksums are pinned in `vendor/versions.json`. The fetch script verifies the
+archive checksum before extracting it. The binary is not committed to Git.
 
-## Verification
+`src/main/restic/commands.ts` builds arguments as arrays, and `src/main/restic/runner.ts` starts the
+process directly with `spawn`, without a shell. The runner:
 
-Full verification:
+- passes the repository location and restic cache path;
+- sets `RESTIC_PASSWORD_FILE` to a temporary `0600` file;
+- strips inherited restic password variables (see `src/main/restic/env.ts`);
+- streams restic JSON output and progress to the job tracker;
+- captures stdout/stderr in a per-command log file.
 
-1. Refreshes the session and authenticates the root metadata.
-2. Lists all objects.
-3. Reads and decodes every manifest referenced by the index.
-4. Builds the set of expected chunk sizes from those manifests.
-5. Decodes every other object, including the current index and unreferenced objects.
-6. Checks the decoded length against expected chunk sizes and parses the index object.
-7. Reports missing manifests, missing chunks, corrupt objects, ID mismatches, and invalid data.
-8. Persists a verification summary in the encrypted index and, on success, marks snapshots as
-   verified.
+The password is never passed as a command-line argument. It is written to a temporary file and
+removed when the command finishes. Password temporary directories live under the operating
+system's temporary directory, not in the app data folder.
 
-Snapshot verification checks only that snapshot's manifest and referenced chunks.
+## File selection
 
-## Cleanup
+SAVR does not use restic's include/exclude globs to select files. restic cannot re-include a file
+under an excluded directory, which makes "only these file types" impossible to express reliably.
+Instead:
 
-Cleanup builds a reference set from:
+1. `src/main/filter/walk.ts` walks the selected roots and applies the filter rules.
+2. The scan can classify files by extension and, when enabled, by content signatures.
+3. `src/main/filter/selection.ts` writes the selected paths into a NUL-separated manifest.
+4. restic runs `backup --files-from-raw` with that manifest.
 
-- the current index object;
-- all manifests referenced by snapshots;
-- all chunks referenced by those manifests.
+The preview shown before a backup uses the same scanner and rules, so the snapshot contains the
+files the preview reported. The scan cache can reuse a previous scan when the rules and root metadata
+have not changed.
 
-If a referenced manifest is missing or unreadable, cleanup aborts instead of guessing. Only after
-the complete reference graph is built does it delete objects outside the set. The root is
-rechecked just before deletion starts.
+## Backup jobs
 
-## Concurrency and consistency
+`src/main/service.ts` coordinates jobs:
 
-All mutating browser operations and verification/cleanup calls use a single Web Lock
-(`savr:vault`), which serializes tabs sharing the same origin. The engine also refreshes the current
-root and index at the start of operations and checks that the root still points at the same index
-before committing a replacement.
+1. Resolve the backup set and its repository.
+2. Refresh the selected files and write a temporary manifest.
+3. Spawn restic with the set's tags, host, group-by, compression, and files-from arguments.
+4. Stream progress to the renderer and append the final history entry.
+5. Record the last snapshot and run time on the set.
 
-A stale session can therefore see changes written by another tab. If a race still occurs outside
-the lock's guarantees, the engine fails with `vault_changed` rather than overwriting the root. A
-stale session never triggers a silent rollback.
+Active jobs are held in a map by job id. Cancellation sends an interrupt to the child process,
+disposes temporary files, and records a cancelled result. A cancelled backup can leave restic
+objects in the repository; the user can prune or retain from the Health page.
 
-File-system writes are not transactional across multiple objects. SAVR's commit point is the
-last root write. Plain folder writes cannot be made atomic by a browser, so a lost device during a
-write may leave garbage objects; verification and cleanup handle that condition.
+History entries include file counts, added bytes, processed bytes, status, the set name, and a
+reference to the log file. The History page reads these entries and drives snapshot comparison with
+`restic diff`.
 
-## Scanning and source selection
+## Restore and browse
 
-Two source types are supported:
+Restore uses `restic restore` with a destination and an overwrite policy. Before writing, SAVR
+checks free space and resolves the set of files that would be replaced. `src/main/restore/keep.ts`
+moves those files into `.savr-replaced/<timestamp>/` inside the destination, preserving their
+relative layout, so a mistaken restore can be reversed.
 
-- **Directory handles** from the File System Access picker. Scanning reads metadata and keeps a
-  captured `File` reference for each selected file. A later change to the file is rejected through
-  a size/last-modified check.
-- **Directory file picker entries** for browsers without the folder picker. The browser provides a
-  snapshot of the selected files. Empty directories cannot be represented this way.
+The Browse page has two independent paths:
 
-Exclusion patterns are matched against a basename when they contain no slash and against the path
-inside the snapshot when they do. Directories are pruned before descent. Hidden names are tested
-separately when the hidden-file option is enabled.
+- an in-app snapshot browser using `restic ls` and `restic dump` for file/folder export;
+- a read-only FUSE mount through `restic mount`, when FUSE is installed.
 
-## UI composition
+Mount processes are tracked by the main process and stopped when the app exits.
 
-`App.tsx` owns the site/application mode, session, active route, dialogs, and long-running
-verification and cleanup operations. Pages are presentational and call callbacks passed from the
-app shell. Each major operation has its own dialog or progress panel:
+## Scheduling and headless runs
 
-- `BackupDialog` owns scan, review, storage, and completion states.
-- `RestoreDialog` owns destination selection, restore progress, and ZIP delivery.
-- `SettingsDialog` owns rename, password change, storage status, and local shortcut controls.
-- `VerificationResultDialog` presents a summary for a completed check.
+The scheduler in `src/main/system/schedule.ts` writes systemd user units under the user's config
+directory:
 
-The UI is intentionally not a generic component library. Small shared pieces (modal, alert,
-progress, badge, buttons) keep behavior consistent without adding a runtime dependency.
+```text
+savr-backup-<set-id>.service
+savr-backup-<set-id>.timer
+```
+
+The service runs the current app executable with `--run-set <set-id>`. `src/main/cli.ts` parses
+that flag and runs one set without opening a window. Exit codes are:
+
+- `0` success;
+- `1` backup failed;
+- `2` unknown set.
+
+The timer uses `Persistent=true`, so a missed run starts when the machine becomes available again.
+Scheduled runs read the password from the keyring or from the private `0600` fallback file.
+Desktop notifications report success or failure.
+
+## State and IPC
+
+The preload bridge exposes every supported operation as a typed method. Main-process handlers:
+
+- validate input;
+- call service functions;
+- catch errors and return `Result<T>` with an error code and detail.
+
+The renderer does not throw unhandled restic failures; it translates known error codes through the
+locale catalogs and shows unknown codes with their detail. Read-only pages select a repository
+explicitly; write operations use the set's own repository.
+
+## Electron update check
+
+On startup the renderer asks the main process to check GitHub Releases. The request is a single
+HTTPS call to `api.github.com`, with an eight-second timeout. If an AppImage asset is present, the
+UpdateNotice shows the version, size, and a browser link. Network failure is silent.
+
+`SAVR_DISABLE_UPDATES=1` disables this check (used by tests and offline demos).
+
+## Website
+
+The `site/` directory is a static React/Vite application. It has no API, no service worker, no
+browser storage vault, and no backup functionality. It provides:
+
+- landing sections and product screenshots;
+- a download page linking to GitHub Releases;
+- a guide for installation, repositories, backup sets, restore, scheduling, and security;
+- English and Arabic content, with a language button and theme selector.
+
+GitHub Actions builds it with the repository name as its base path and deploys it to GitHub Pages.
 
 ## Localization
 
-The English catalog is the source of truth for key shape. The Arabic catalog is typed against the
-English catalog, and a test checks key parity, placeholder parity, and that Arabic characters do
-not appear outside `src/i18n/ar.ts`. The default language is English and is independent of browser
-locale. An explicit choice is stored in `localStorage`.
+The app and website each have an English source catalog and an Arabic catalog:
 
-## PWA and assets
+- app: `src/renderer/src/locales/{en,ar}.ts`;
+- website: `site/src/i18n/{en,ar}.ts`.
 
-`vite-plugin-pwa` generates a Workbox service worker and manifest at build time. The generated
-worker precaches the JS, CSS, HTML, fonts, icons, and static files. The app registers the worker
-with immediate updates in production. No runtime script, font, or analytics request goes to a
-third-party origin.
+`docs` and comments are English. A test scans text files for Arabic characters and permits them only
+in the two Arabic catalogs. Both applications default to English; an explicit language choice is
+stored locally.
 
-The production build injects a Content Security Policy with same-origin defaults. Inline styles
-are allowed because React sets progress widths and the document uses a small `noscript` fallback.
-Scripts are restricted to the app's own bundle.
+## Browser and window shell
 
-## Error handling and cancellation
+The desktop UI uses a sidebar for navigation (Home, Backup sets, Snapshots, Restore, Browse,
+Activity, Health, Settings), theme controls, a language switch, the version, and an update notice.
+The renderer uses plain CSS tokens in `src/renderer/src/styles/global.css`; there is no CSS
+framework and no emoji.
 
-Engine errors use codes such as `wrong_password`, `corrupt_object`, `missing_object`,
-`file_changed`, `vault_changed`, and `zip_too_large`. Browser DOM exceptions are mapped by name in
-`src/lib/errorText.ts`. Every long-running scan, backup, verification, restore, and cleanup accepts
-an `AbortSignal`.
+## Build and packaging
 
-Cancellation is checked while scanning, chunking, reading objects, and writing restored files.
-Once the final index/root commit has started, SAVR lets that commit finish so users never see a
-half-committed snapshot. Cancelled work before that point leaves only unreferenced objects, which
-storage cleanup removes.
+`electron-vite` produces:
 
-## Testing strategy
+```text
+out/main/index.js
+out/preload/index.js
+out/renderer/index.html and assets
+```
 
-- Unit tests run against real Web Crypto and compression streams in Node, with the production KDF
-  iteration count reduced for speed.
-- Integration-style tests exercise the full vault lifecycle through a `MemoryVaultStore`.
-- Browser tests use Playwright Chromium with real OPFS and a stubbed directory picker backed by
-  OPFS to exercise the folder paths deterministically.
-- A service worker test loads the built app, waits for the worker, then reloads offline.
+`electron-builder` packages the app for Linux as an AppImage. The restic binary and icon are added
+as extra resources. The AppImage name is `savr-<version>-linux-x86_64.AppImage`. Build inputs such as
+restic and Electron are fetched from pinned releases; neither binary is committed.
 
-The browser suite blocks service workers by default to keep each test deterministic and allow
-parallel tooling, except in the dedicated PWA test.
+The website builds separately into `site/dist`.
+
+`scripts/check-package.mjs` runs after every AppImage build. It rejects an `app.asar` that contains
+anything other than `out/` and `package.json`, checks that required resources and license files are
+present, and compares the packaged restic binary with `vendor/restic`.
+
+## Tests
+
+- Unit tests run with Vitest and cover the engine, filters, restic arguments and parsing, restore
+  safety, storage, scheduling, IPC wiring, locales, the website, and localization boundaries.
+- `npm run test:integration` creates a real restic repository and exercises scanning, backup
+  selection, progress totals, and deduplication.
+- `npm run test:e2e` launches the built Electron app through Playwright and verifies English
+  startup, language switching, and repository setup.

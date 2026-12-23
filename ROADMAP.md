@@ -1,223 +1,143 @@
 # Roadmap
 
-This roadmap collects product ideas that would make SAVR more useful in more real recovery
-scenarios. It is a working list, not a promise of dates. Priorities are reviewed after each
-release, and breaking format work only happens under a new major version.
+SAVR 2.0.0 is the Linux desktop rebuild of Hafiza. This roadmap collects improvements that make the
+desktop workflow more reliable and comfortable without weakening the restic format or turning SAVR
+into a hosted service.
 
-## Guiding principles
+## Shipped in 2.0.0
 
-- Local-first by default: data is encrypted on the user's device before it reaches storage.
-- The vault is a normal folder whenever the browser allows it.
-- Verification and restoration are first-class features, not hidden diagnostics.
-- The interface should stay simple enough for a non-technical person to understand.
-- No accounts, no telemetry, and no silent uploads.
+- Linux AppImage built with Electron and the bundled restic 0.20.0 engine.
+- Local, SFTP, and REST repositories, multiple repositories, and mirror copies.
+- Backup sets with file-type, extension, size, age, hidden-file, cache, and content-detection rules.
+- Preview before backup, live progress, cancellation, history, error logs, and activity calendar.
+- Repository checks, verification with an optional sampled data read, retention previews, pruning,
+  and stale-lock recovery.
+- Snapshot browsing, selective restore, safe replacement of existing files, FUSE mounting, and file
+  export.
+- Systemd scheduling with headless runs and desktop notifications.
+- English-first interface, isolated Arabic translation, light/dark themes, and an SAVR website with
+  a download section and guide.
 
-## Shipped in 1.0.0
+## Next
 
-- Folder and browser vaults.
-- Encrypted, content-addressed chunk storage with deduplication and optional gzip compression.
-- Snapshot creation with preview, exclusions, hidden-file skipping, progress, cancellation, and
-  change detection.
-- Snapshot browsing, file and folder selection, search, direct folder restore, and ZIP download.
-- Snapshot and full-vault verification with persisted results.
-- Snapshot deletion, conservative storage cleanup, rename, and password change.
-- Browser vault removal from Settings.
-- English-first interface, separate Arabic locale, RTL, themes, responsive layout, and offline PWA.
+### 1. Import existing Hafiza settings
 
-## Next: high-value additions
+Users who already have Hafiza repositories can add them with **Use an existing repository**, but
+their backup sets, schedules, and other settings start from scratch. Add an explicit migration flow
+that:
 
-### 1. Saved backup plans
+- finds an existing Hafiza data directory;
+- copies repository definitions and backup sets after showing a preview;
+- asks for passwords again rather than relying on app-bound encrypted credentials;
+- re-creates systemd timers and reports which schedules were migrated.
 
-**Scenario:** a user backs up the same project folders or photo library every week.
+This keeps the snapshot data identical while removing the most common upgrade friction.
 
-Persist source folder handles, exclusion rules, hidden-file settings, and defaults as a named plan.
-Show which sources need permission again after a browser restart. A plan should never store the
-vault password.
+### 2. Tray and background presence
 
-**Why it matters:** choosing the same folders every time is the largest source of friction for a
-backup habit.
+SAVR can run scheduled sets headlessly, but closing the window ends the visible application. Add a
+system tray option with:
 
-**Inspired by:** Pika Backup and Vorta backup profiles, Kopia policies, and Duplicati backup jobs.
+- a menu for backup now, open, pause schedules, and quit;
+- minimize-to-tray behavior;
+- clear indication that closing the window keeps schedules active;
+- a real "quit" action that shuts down timers or leaves them installed, chosen explicitly.
 
-### 2. Browser vault export and import
+This is inspired by Vorta and desktop backup tools that make schedule state visible without a
+permanently open window.
 
-**Scenario:** browser storage must be cleared, a browser profile is being retired, or the user
-wants the same vault in another browser.
+### 3. More repository backends
 
-Add an export that streams the encrypted vault into a portable archive without decrypting it, and
-an import action for a new folder or browser vault. Folder vaults already solve portability for
-Chromium users; this closes the gap for browser vaults. Removing a browser vault is already
-available in Settings.
+restic already supports many backends. SAVR exposes local folders, SFTP, and REST. Add guided setup
+for:
 
-**Why it matters:** avoids a browser vault becoming trapped in one browser profile.
+- S3 and S3-compatible object storage;
+- Backblaze B2;
+- WebDAV;
+- provider-specific examples for common self-hosted targets.
 
-**Inspired by:** restic's portable repository folders and the general expectation that a backup
-can be moved independently of the app that created it.
+The UI should keep credentials out of repository configuration files and explain which fields are
+stored in the local app configuration.
 
-### 3. Retention policies
+### 4. Scheduled maintenance and clearer health
 
-**Scenario:** daily snapshots should not live forever, but monthly and weekly checkpoints should.
+Scheduling currently covers backup sets. Add schedule choices for:
 
-Add per-vault retention such as "keep last N", "keep daily N", "keep weekly N", and "keep monthly
-N". Preview what would be deleted before applying it. Reuse the existing conservative cleanup path
-after index updates.
+- repository checks;
+- retention and pruning;
+- mirror copies;
+- a weekly summary of last successful backups and failures.
 
-**Why it matters:** storage grows without a bounded policy, and manual deletion is error-prone.
+The Health page should also show when the last check or prune ran and what the next planned
+maintenance operation is. This follows the maintenance-oriented design of restic wrappers such as
+Backrest.
 
-**Inspired by:** restic `forget`, Kopia policies, and Duplicati retention options.
+### 5. In-app update download and verification
 
-### 4. Snapshot diff and restore preview
+The update notice currently opens the GitHub release in the browser. Add an in-app flow that
+downloads the AppImage and its SHA-256 file, verifies the checksum, and only then offers to replace
+the current AppImage. Keep the option to open the release page. Any update mechanism must make the
+verification result visible rather than silently replacing the executable.
 
-**Scenario:** a user wants to know what changed since the last good snapshot or what conflicts will
-be overwritten by a restore.
+### 6. Better restore reports
 
-Compare two snapshots by path and content ID, showing added, removed, and changed entries. Add a
-restore dry run with a conflict list for the selected destination. On a destination with folder
-access this could report existing files without writing anything.
+The restore flow already keeps overwritten files in `.savr-replaced/` and previews the destination.
+Add:
 
-**Why it matters:** recovery decisions are easier with a preview than with a progress bar and a
-post-hoc result.
+- a conflict report that lists every file that would be replaced, skipped, or restored;
+- a restore dry run;
+- a cleanup action for old `.savr-replaced/` trees;
+- a summary after restore with counts, bytes, and the exact recovery directory.
 
-**Inspired by:** restic `diff`, Backrest snapshot operations, and Borg/Vorta archive browsing.
+## Later
 
-### 5. Backup reminders and a visible backup age
+### 7. Cross-platform builds
 
-**Scenario:** a user opens the app after several weeks without a snapshot.
+The current release is Linux-only. If the app grows beyond Linux, add Windows and macOS installers
+after verifying restic, systemd alternatives, keyring support, and filesystem path handling. This
+does not change the repository format.
 
-Show the age of the newest snapshot on the overview and offer local reminder controls while the
-app is open. A PWA can use notifications where the browser supports them, but it cannot guarantee
-unattended notifications while closed; any wording should make that limit clear.
+### 8. More languages
 
-**Why it matters:** a backup that is never run is not a backup. The app should make drift visible.
+Keep English as the key-shape source and Arabic as the first complete translation. Add further
+locale catalogs only when a maintainer can keep them in sync; the locale parity tests should expand
+to every new catalog.
 
-**Inspired by:** scheduled policies in Kopia and Duplicati, and the visible status approach in
-Backrest dashboards.
+### 9. Accessibility and keyboard workflows
 
-### 6. Finer selection rules
+Add keyboard shortcuts for the main actions, improve landmark and heading semantics across every
+page, review focus order in dialogs, and test with screen readers and high-contrast themes.
 
-**Scenario:** a user wants images larger than 2 MB from the last year, or wants to exclude build
-directories in several projects.
+### 10. Repository and engine maintenance
 
-Add optional size range, modification-age, and file-category filters alongside the current path
-patterns and hidden-file option. Store the same rules in preview output so users can see why each
-thing was included or skipped.
+- Surface restic version updates with a compatibility test against a real repository before
+  promoting a new binary.
+- Offer a repository metadata integrity report and guided repair commands.
+- Add log export and a diagnostics bundle that excludes passwords and repository contents.
+- Explore per-set include patterns for advanced users without replacing the preview-first selection
+  model.
 
-**Why it matters:** not every backup should include every file in a folder.
+### 11. Performance for very large repositories
 
-**Inspired by:** Hafiza's original filter set and Kopia's policy model.
+Review the main-process work for large scans and many snapshots. Candidate improvements include
+incremental listing, cached counts per set, and streaming progress for very large directories. Keep
+the typed IPC boundary and avoid exposing passwords to the renderer.
 
-## Later: deeper platform and format work
+## Ideas from other tools
 
-### 7. Streaming browser vault portability
+The product direction is informed by:
 
-Export and import browser vaults through a streaming `FileSystemWritableFileStream` path where
-available, then fall back to a download. This belongs with item 2, but the streaming part is
-separate because it needs careful memory and ZIP handling.
+- restic: verification, prune, copy, retention, and repository portability;
+- Vorta and Pika Backup: approachable backup sets, schedules, and restore flows;
+- Kopia: explicit maintenance and verification controls;
+- Duplicati: broad destination choices and retention policies;
+- Backrest: a clear desktop/dashboard view of runs, repositories, and health.
 
-### 8. Off-main-thread processing and packed objects
+These are product references, not code reuse.
 
-Move chunking and object encoding into Web Workers and process independent files in parallel.
-Consider packing many small chunks into immutable pack files to reduce object count and storage
-overhead. A pack format changes the storage layout and would require a new major version with a
-migration plan.
+## Not planned
 
-**Why it matters:** large medical, research, or media archives can produce enormous numbers of
-small files. One object per chunk is simple and robust but not always efficient.
-
-**Inspired by:** restic pack files and Kopia's repository internals.
-
-### 9. Stronger KDF and optional recovery key
-
-Adopt Argon2id through a reviewed WebAssembly implementation, with versioned KDF fields and a
-local migration path. Separately, consider an opt-in recovery key: a random key shown once and
-wrapped for storage, so a forgotten password is not always an automatic loss. It must be clearly
-explained and never silently created.
-
-**Why it matters:** memory-hard KDFs raise the cost of offline guessing; recovery keys can prevent
-irrecoverable loss when used safely.
-
-**Inspired by:** Kopia's user-controlled keys and password-change story, and common recovery-key
-designs in encrypted backup tools.
-
-### 10. Compression beyond gzip
-
-Offer zstd or another modern compressor through a vetted WebAssembly build, with a compression
-setting per snapshot and clear defaults. Keep gzip support for existing objects. New compression
-flags must be validated by the format before use.
-
-**Why it matters:** text-heavy archives compress better and faster with modern codecs.
-
-**Inspired by:** Kopia's selectable compression algorithms and restic's repository compression.
-
-### 11. Remote targets and mirrors
-
-**Scenario:** a user wants a copy outside the house without trusting SAVR with a password.
-
-Direct browser uploads to S3-compatible storage, Backblaze B2, or WebDAV are possible only where
-the provider allows browser CORS and signing without exposing credentials in a way the vault
-cannot protect. A local companion process is a more reliable route for SFTP, local network
-servers, or cloud drives.
-
-Add a mirror operation that copies missing encrypted objects to a second vault without decrypting
-them. Keep the primary local copy first and make remote failures explicit.
-
-**Why it matters:** an offline copy protects against device loss, theft, and ransomware.
-
-**Inspired by:** restic `copy`, Kopia's storage backends, and Duplicati's broad destination list.
-
-### 12. Desktop or platform companion
-
-A small optional companion could reuse the same engine and provide:
-
-- scheduled and trigger-based runs;
-- background verification and cleanup reports;
-- folder mounting or read-only filesystem access;
-- SFTP, REST, and local-network target support;
-- a Share target or quick-backup action from the operating system.
-
-It should remain optional. The browser app must continue to work without it, and any companion
-should be transparent about what it can access.
-
-**Why it matters:** browsers intentionally cannot provide reliable background scheduling or native
-filesystem mounting. A companion solves those limits without putting a server in the middle.
-
-**Inspired by:** restic, Vorta, Backrest, and Duplicati deployment models.
-
-### 13. Mobile quick capture
-
-Use a PWA share target to send selected photos or documents into a browser vault with a quick
-label. The target would be useful for field photos and receipts, while full vault portability
-still depends on the browser storage work in item 2.
-
-### 14. Additional languages and accessibility refinements
-
-Add more locale catalogs, language metadata, and pluralization support where needed. Continue
-auditing focus order, keyboard shortcuts, contrast, reduced-motion behavior, and screen-reader
-announcements.
-
-### 15. Import from Hafiza and restic
-
-The browser cannot open restic repositories. A companion CLI integration could read a restic
-repository and write into a SAVR vault, or import source selections from Hafiza metadata. This is
-intentionally a compatibility feature, not a change to the browser-native format.
-
-## Non-goals
-
-- A hosted SAVR service that receives users' passwords or plaintext.
-- Silent background uploading to a vendor account.
-- A proprietary format that requires SAVR to restore ordinary files.
-- Guaranteeing recovery from a lost password without a user-held recovery secret.
-
-## How ideas are chosen
-
-The priority order favors work that improves the reliability of everyday backups, reduces the
-chance of irreversible loss, or removes a browser limitation without weakening the local
-encryption model. New features should fit one of the existing user journeys:
-
-1. Choose where the vault lives.
-2. Choose what to protect.
-3. Store it.
-4. Prove it is readable.
-5. Restore it.
-
-Features that do not strengthen one of those steps need an especially clear reason to exist.
+- A browser-based vault or browser storage. SAVR is a desktop application.
+- A hosted SAVR service that receives repository passwords or plaintext.
+- A proprietary repository format that requires SAVR to restore ordinary files.
+- Silent background uploads to a vendor account.
