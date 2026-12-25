@@ -17,6 +17,8 @@ a release.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-25
+
 ### Changed
 
 - The project is now licensed under GPL-3.0-or-later. The public contact address is
@@ -104,5 +106,7 @@ a release.
 - The packaged application is checked to ensure its `app.asar` contains only compiled output and
   `package.json`, with no source trees, tests, or local reference checkouts.
 
-[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.0
+
+[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.1
