@@ -102,6 +102,9 @@ if (existsSync('package-lock.json')) {
 
 writeFileSync('CHANGELOG.md', updatedChangelog)
 
+// Keep generated release metadata stable for `npm run format:check` in CI.
+run('npx', ['prettier', '--write', 'package.json', 'CHANGELOG.md'])
+
 run('git', ['add', 'package.json', 'package-lock.json', 'CHANGELOG.md'])
 run('git', ['commit', '-m', `chore(release): v${next}`])
 run('git', ['tag', '-a', `v${next}`, '-m', `SAVR v${next}`])

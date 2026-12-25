@@ -107,6 +107,5 @@ a release.
   `package.json`, with no source trees, tests, or local reference checkouts.
 
 [2.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.0
-
 [Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.0.1...HEAD
 [2.0.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.1
