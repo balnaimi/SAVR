@@ -247,7 +247,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Repository rules include:
 ## License
 
 The application and website code is licensed under
-[GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html). Copyright (C) 2026 balnaimi
-<bghub@balnaimi.com>. The bundled restic engine is licensed under BSD-2-Clause. Electron, Chromium,
-and other third-party components keep their own licenses; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` directory.
+[GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html). The project copyright and
+or-later notice are in [NOTICE](NOTICE); the contact address is bghub@balnaimi.com. The bundled
+restic engine is licensed under BSD-2-Clause. Electron, Chromium, and other third-party components
+keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/`
+directory.

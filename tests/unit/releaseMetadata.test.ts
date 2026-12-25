@@ -32,8 +32,10 @@ describe('release metadata', () => {
     expect(packageJson.author).toContain('<bghub@balnaimi.com>')
     const license = readFileSync('LICENSE', 'utf8')
     expect(license).toContain('GNU GENERAL PUBLIC LICENSE')
-    expect(license).toContain('either version 3 of the License, or')
-    expect(license).toContain('bghub@balnaimi.com')
+    const notice = readFileSync('NOTICE', 'utf8')
+    expect(notice).toContain('SPDX-License-Identifier: GPL-3.0-or-later')
+    expect(notice).toContain('either version 3 of the License, or')
+    expect(notice).toContain('bghub@balnaimi.com')
   })
 
   it('has a dated changelog section for the current version', () => {

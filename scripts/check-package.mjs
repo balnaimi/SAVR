@@ -45,6 +45,7 @@ const requiredResources = [
   'restic',
   'icon.png',
   'LICENSE',
+  'NOTICE',
   'THIRD_PARTY_NOTICES.md',
   'licenses/restic-BSD-2-Clause.txt',
   'licenses/Electron-MIT.txt',

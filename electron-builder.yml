@@ -18,6 +18,8 @@ extraResources:
     to: licenses
   - from: THIRD_PARTY_NOTICES.md
     to: THIRD_PARTY_NOTICES.md
+  - from: NOTICE
+    to: NOTICE
   - from: LICENSE
     to: LICENSE
 linux:
