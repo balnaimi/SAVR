@@ -87,21 +87,27 @@ At runtime:
 
 - local repositories require no network access;
 - SFTP, REST, and mirror operations use the network only when configured by the user;
-- the update check sends an unauthenticated GET request to the public GitHub Releases API for this
-  repository and stops after eight seconds;
+- update checks send an unauthenticated GET request to the public GitHub Releases API for this
+  repository and stop after eight seconds; downloading an update fetches the selected release
+  assets from the URLs returned by that API over HTTPS;
 - SAVR has no telemetry, analytics, crash reporting, or remote logging.
 
-`SAVR_DISABLE_UPDATES=1` disables the update check. An offline environment can remove it entirely.
+`SAVR_DISABLE_UPDATES=1` disables the update check and in-app download. An offline environment can
+remove it entirely.
 
 ## Update and release integrity
 
-SAVR informs the user about newer GitHub releases but does not replace its own executable. The
-user downloads the AppImage manually and can compare it with the SHA-256 file attached to the
-release.
+SAVR can check for a newer GitHub release and download its AppImage inside the app. The download is
+accepted only when it matches the `.sha256` asset from the same release; the UI displays the
+verified result and requires a separate confirmation before replacing the AppImage. Before
+installation, the main process hashes the file again. A failed checksum fetch or verification
+removes the partial download and does not offer installation.
 
-The release workflow builds from the tagged commit and uploads the artifact. The repository does not
-contain a signed update feed in this release. Treat the release page, its assets, and the GitHub
-account as part of the trust boundary.
+The release workflow builds from the tagged commit and uploads both the AppImage and its SHA-256
+file. There is no signed update feed: trust is anchored in HTTPS, the GitHub account, and the
+release assets. If that account or release is compromised, an attacker could replace both the
+AppImage and its checksum. Treat the release page, its assets, and the GitHub account as part of the
+trust boundary.
 
 ## Local data and recovery
 
@@ -128,8 +134,8 @@ account as part of the trust boundary.
   or file permissions; backup set names, paths, and history are stored as plain JSON.
 - Repository access patterns, sizes, and the number of snapshots are visible to someone who can
   inspect the storage location, as with any restic repository.
-- The update check tells GitHub that the app was opened, subject to GitHub's own policies. Use the
-  disable flag if that matters.
+- Update checks tell GitHub that the app was opened, and a manual check or download reveals that the
+  user requested an update, subject to GitHub's own policies. Use the disable flag if that matters.
 - The application is not sandboxed from the user's other data. A bug in a repository path or
   scheduling configuration can operate on files the user can access.
 

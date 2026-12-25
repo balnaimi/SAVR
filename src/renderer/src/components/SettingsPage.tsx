@@ -10,9 +10,18 @@ interface Props {
   sets: BackupSet[]
   onChanged: () => Promise<void>
   notify: (message: string) => void
+  checkingUpdates: boolean
+  onCheckUpdates: () => Promise<void>
 }
 
-export default function SettingsPage({ state, sets, onChanged, notify }: Props) {
+export default function SettingsPage({
+  state,
+  sets,
+  onChanged,
+  notify,
+  checkingUpdates,
+  onCheckUpdates
+}: Props) {
   const { t } = useTranslation()
   const repository = state.activeRepository
   const [keyring, setKeyring] = useState<{ available: boolean } | null>(null)
@@ -735,6 +744,16 @@ export default function SettingsPage({ state, sets, onChanged, notify }: Props) 
               <div className="label">{t('settings.platform')}</div>
               <div className="value mono">{state.platform}</div>
             </div>
+          </div>
+          <div className="toolbar-row">
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => void onCheckUpdates()}
+              disabled={checkingUpdates}
+            >
+              <Icon name="refresh" size={14} />
+              {checkingUpdates ? t('settings.checkingUpdates') : t('settings.checkUpdates')}
+            </button>
           </div>
         </div>
       </div>

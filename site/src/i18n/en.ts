@@ -110,7 +110,7 @@ const en = {
     downloadEyebrow: 'DOWNLOAD',
     downloadTitle: 'Take SAVR for a spin',
     downloadBody:
-      'Download the latest Linux AppImage and make it executable. SAVR is a desktop app, not a browser tab.',
+      'Download the latest Linux AppImage and make it executable. SAVR is a desktop app, not a browser tab. Future updates can be checked and downloaded inside SAVR.',
     downloadButton: 'Download for Linux',
     releasesButton: 'All releases',
     downloadMeta: 'Linux x86_64 · AppImage · restic 0.20.0 bundled',
@@ -179,7 +179,7 @@ const en = {
       'Only when you configure a remote repository such as SFTP or REST. The update check contacts GitHub; SAVR has no telemetry.',
     faq5Q: 'How do I update SAVR?',
     faq5A:
-      'Download the latest AppImage from Releases. SAVR can also check for a newer release and show a notice.',
+      'SAVR checks GitHub for a newer release at startup, and Settings has Check for updates. When an update is available, SAVR can download the AppImage, verify its SHA-256 checksum, and offer Install and restart when running as an AppImage. You can also download releases manually.',
     faq6Q: 'I forgot my repository password. Can SAVR recover it?',
     faq6A:
       'No. restic encryption is not reversible. Use a password manager and keep a second copy of important repositories.',

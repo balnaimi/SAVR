@@ -96,6 +96,10 @@ describe('IPC argument passing', () => {
     expect(invokeHandlers.has('maintenance:state')).toBe(true)
     expect(invokeHandlers.has('maintenance:save')).toBe(true)
     expect(invokeHandlers.has('maintenance:run')).toBe(true)
+    expect(invokeHandlers.has('updates:check')).toBe(true)
+    expect(invokeHandlers.has('updates:download')).toBe(true)
+    expect(invokeHandlers.has('updates:cancel')).toBe(true)
+    expect(invokeHandlers.has('updates:install')).toBe(true)
     expect(invokeHandlers.size).toBeGreaterThan(30)
   })
 

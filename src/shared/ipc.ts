@@ -17,6 +17,9 @@ export const CHANNELS = {
   settingsSetGeneral: 'settings:setGeneral',
   clipboardWrite: 'clipboard:write',
   updatesCheck: 'updates:check',
+  updatesDownload: 'updates:download',
+  updatesCancel: 'updates:cancel',
+  updatesInstall: 'updates:install',
   shellOpenExternal: 'shell:openExternal',
   shellOpenPath: 'shell:openPath',
   shellShowItem: 'shell:showItem',
@@ -74,7 +77,12 @@ export const CHANNELS = {
   logFile: 'app:logFile',
   // events (main -> renderer)
   jobProgress: 'job:progress',
-  jobFinished: 'job:finished'
+  jobFinished: 'job:finished',
+  updatesProgress: 'updates:progress'
 } as const
 
-export const EVENT_CHANNELS = [CHANNELS.jobProgress, CHANNELS.jobFinished] as const
+export const EVENT_CHANNELS = [
+  CHANNELS.jobProgress,
+  CHANNELS.jobFinished,
+  CHANNELS.updatesProgress
+] as const

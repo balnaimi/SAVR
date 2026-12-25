@@ -22,6 +22,8 @@ import type {
   SelectionPreview,
   Snapshot,
   SnapshotNode,
+  UpdateDownloadProgress,
+  UpdateDownloadResult,
   UpdateInfo
 } from '../shared/types'
 import { CHANNELS, type Result } from '../shared/ipc'
@@ -39,6 +41,10 @@ const api = {
   writeClipboard: (text: string): Promise<Result<void>> =>
     ipcRenderer.invoke(CHANNELS.clipboardWrite, text),
   checkForUpdates: (): Promise<Result<UpdateInfo>> => ipcRenderer.invoke(CHANNELS.updatesCheck),
+  downloadUpdate: (): Promise<Result<UpdateDownloadResult>> =>
+    ipcRenderer.invoke(CHANNELS.updatesDownload),
+  cancelUpdateDownload: (): Promise<Result<void>> => ipcRenderer.invoke(CHANNELS.updatesCancel),
+  installUpdate: (): Promise<Result<void>> => ipcRenderer.invoke(CHANNELS.updatesInstall),
   openExternal: (url: string): Promise<Result<void>> =>
     ipcRenderer.invoke(CHANNELS.shellOpenExternal, url),
   openPath: (path: string): Promise<Result<void>> =>
@@ -198,7 +204,9 @@ const api = {
   onProgress: (listener: (payload: JobProgressPayload) => void): (() => void) =>
     subscribe(CHANNELS.jobProgress, listener),
   onFinished: (listener: (result: JobResult) => void): (() => void) =>
-    subscribe(CHANNELS.jobFinished, listener)
+    subscribe(CHANNELS.jobFinished, listener),
+  onUpdateProgress: (listener: (progress: UpdateDownloadProgress) => void): (() => void) =>
+    subscribe(CHANNELS.updatesProgress, listener)
 }
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {

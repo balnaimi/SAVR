@@ -214,7 +214,8 @@ export default function GuideContent({ onNavigate }: Props): JSX.Element {
         t('guide.settingsStep2'),
         t('guide.settingsStep3'),
         t('guide.settingsStep4'),
-        t('guide.settingsStep5')
+        t('guide.settingsStep5'),
+        t('guide.settingsStep6')
       ],
       note: t('guide.settingsNote'),
       action: { label: t('guide.settingsAction'), page: 'settings' }

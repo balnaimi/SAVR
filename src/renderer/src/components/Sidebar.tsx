@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Language, RepositoryConfig, ThemePreference, UpdateInfo } from '../../../shared/types'
+import type { Language, RepositoryConfig, ThemePreference } from '../../../shared/types'
 import { Icon, type IconName } from '../icons'
-import UpdateNotice from './UpdateNotice'
 import { BrandMark } from './BrandMark'
 
 export type Page =
@@ -27,8 +27,7 @@ interface Props {
   onSelectRepository?: (id: string) => void
   language: Language
   onChangeLanguage: (language: Language) => void
-  update?: UpdateInfo | null
-  onDismissUpdate?: () => void
+  updateNotice?: ReactNode
   theme?: ThemePreference
   onChangeTheme?: (theme: ThemePreference) => void
   version?: string
@@ -42,8 +41,7 @@ export default function Sidebar({
   onSelectRepository,
   language,
   onChangeLanguage,
-  update,
-  onDismissUpdate,
+  updateNotice,
   theme = 'system',
   onChangeTheme,
   version
@@ -92,7 +90,7 @@ export default function Sidebar({
       </nav>
 
       <div className="sidebar-footer">
-        {update && onDismissUpdate && <UpdateNotice update={update} onDismiss={onDismissUpdate} />}
+        {updateNotice}
         {onChangeTheme && (
           <div className="theme-toggle">
             <button

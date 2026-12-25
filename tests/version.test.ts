@@ -40,4 +40,47 @@ describe('latestReleaseInfo', () => {
     expect(info?.tag).toBe('3.2.0')
     expect(info?.url).toBe('https://x/b.AppImage')
   })
+
+  it('selects the SHA-256 asset matched to the AppImage', () => {
+    const releases = [
+      {
+        tag_name: 'v3.2.0',
+        name: 'SAVR 3.2.0',
+        draft: false,
+        prerelease: false,
+        html_url: 'https://github.com/balnaimi/SAVR/releases/tag/v3.2.0',
+        assets: [
+          {
+            name: 'savr-3.2.0-linux-x86_64.AppImage.sha256',
+            browser_download_url: 'https://x/savr-3.2.0-linux-x86_64.AppImage.sha256',
+            size: 99
+          },
+          {
+            name: 'savr-3.2.0-linux-x86_64.AppImage',
+            browser_download_url: 'https://x/savr-3.2.0-linux-x86_64.AppImage',
+            size: 4096
+          }
+        ]
+      }
+    ]
+    const info = latestReleaseInfo(releases)
+    expect(info).toMatchObject({
+      tag: '3.2.0',
+      assetName: 'savr-3.2.0-linux-x86_64.AppImage',
+      url: 'https://x/savr-3.2.0-linux-x86_64.AppImage',
+      checksumUrl: 'https://x/savr-3.2.0-linux-x86_64.AppImage.sha256',
+      size: 4096
+    })
+  })
+
+  it('leaves the in-app download fields empty when a release has no AppImage', () => {
+    const info = latestReleaseInfo([
+      {
+        tag_name: 'v3.3.0',
+        html_url: 'https://github.com/balnaimi/SAVR/releases/tag/v3.3.0',
+        assets: []
+      }
+    ])
+    expect(info).toMatchObject({ tag: '3.3.0', url: '', checksumUrl: '', assetName: '' })
+  })
 })

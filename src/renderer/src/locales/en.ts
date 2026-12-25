@@ -104,7 +104,21 @@ export default {
     scheduleEnableFailed: 'The timer files were written but systemd did not enable them.',
     maintenanceTasksRequired: 'Select at least one maintenance task before scheduling.',
     drillNoSnapshots: 'There are no snapshots to test. Run a backup first.',
-    drillNoFiles: 'The newest snapshot has no suitable files to test.'
+    drillNoFiles: 'The newest snapshot has no suitable files to test.',
+    updateCheckFailed: 'Could not check for updates. Check your internet connection and try again.',
+    updateNotAvailable: 'No update is available.',
+    updateChecksumMissing:
+      'This release does not include a SHA-256 checksum file, so the update cannot be downloaded in the app.',
+    updateDownloadFailed: 'The update could not be downloaded.',
+    updateChecksumInvalid: 'The release checksum file is not valid for this update.',
+    updateChecksumMismatch:
+      'The downloaded update did not match the published SHA-256 checksum. The file was deleted.',
+    updateDownloadCancelled: 'The update download was cancelled.',
+    updateDownloadInProgress: 'An update download is already running.',
+    updateInstallUnavailable:
+      'Automatic install is available only when SAVR is running as an AppImage.',
+    updateNotVerified: 'The update has not been verified. Download it again before installing.',
+    updateInstallFailed: 'The update could not be installed.'
   },
   setup: {
     title: 'Set up your backup repository',
@@ -484,6 +498,8 @@ export default {
       'Import folder selections from Pika Backup or Vorta. Their Borg snapshots cannot be read by restic; only the selection is recreated.',
     settingsStep5:
       'Open the data or log folder when you need to back up SAVR settings or inspect a problem.',
+    settingsStep6:
+      'Use Check for updates in Settings to search for a new release. When SAVR runs as an AppImage, a verified download can replace it and restart the app.',
     settingsNote:
       'SAVR stores configuration, schedules, and logs on this machine. Repository data remains in standard restic format, so you can inspect it with restic too.',
     settingsAction: 'Open settings',
@@ -499,6 +515,8 @@ export default {
     title: 'Settings',
     languageTitle: 'Language',
     languageDesc: 'Switch between Arabic and English from the sidebar at the bottom.',
+    checkUpdates: 'Check for updates',
+    checkingUpdates: 'Checking...',
     testConnection: 'Test connection',
     testing: 'Testing...',
     testOk: 'Connection works - {{count}} snapshots found.',
@@ -681,7 +699,22 @@ export default {
   },
   update: {
     available: 'New update',
-    download: 'Download',
-    source: 'Source'
+    download: 'Download update',
+    source: 'Release page',
+    downloading: 'Downloading update...',
+    verifying: 'Verifying SHA-256...',
+    verified: 'SHA-256 verified',
+    installing: 'Installing update and restarting...',
+    installRestart: 'Install and restart',
+    showFile: 'Show file',
+    installUnavailable: 'Automatic install is available when SAVR runs as an AppImage.',
+    downloadUnavailable: 'This release has no downloadable AppImage with a checksum.',
+    found: 'SAVR {{version}} is available.',
+    upToDate: 'SAVR is up to date.',
+    installTitle: 'Install update and restart?',
+    installBody:
+      'SAVR will close, replace the AppImage with version {{version}}, and start again. Your data stays on this machine.',
+    installConfirm: 'Install and restart',
+    installBusy: 'A backup is running. Wait for it to finish before installing the update.'
   }
 }

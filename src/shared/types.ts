@@ -494,6 +494,38 @@ export interface UpdateInfo {
   name: string
   url: string
   sourceUrl: string
+  /** direct download URL for the release's SHA-256 checksum file */
+  checksumUrl: string
+  /** release asset file name for the AppImage */
+  assetName: string
   /** download size in bytes of the release asset, when the server reports it */
   size: number | null
+}
+
+export interface UpdateDownloadProgress {
+  phase: 'download' | 'verify'
+  receivedBytes: number
+  totalBytes: number | null
+  percent: number | null
+}
+
+export interface UpdateDownloadResult {
+  version: string
+  path: string
+  fileName: string
+  sha256: string
+  verified: boolean
+  /** true when the running AppImage can be replaced automatically */
+  canInstall: boolean
+}
+
+export type UpdateDownloadStatus =
+  'idle' | 'downloading' | 'verifying' | 'ready' | 'installing' | 'error'
+
+export interface UpdateDownloadState {
+  version: string | null
+  status: UpdateDownloadStatus
+  progress: UpdateDownloadProgress | null
+  result: UpdateDownloadResult | null
+  error: string | null
 }

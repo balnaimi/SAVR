@@ -2,9 +2,10 @@
 
 ## Supported versions
 
-| Version | Supported |
-| ------- | --------- |
-| 2.0.x   | Yes       |
+| Version | Supported           |
+| ------- | ------------------- |
+| 2.3.x   | Yes                 |
+| 2.2.x   | Security fixes only |
 
 ## Reporting a vulnerability
 
@@ -34,8 +35,10 @@ before a fix is available.
   also written for scheduled runs, because a systemd timer starts without an unlocked keyring. If no
   keyring is available, SAVR can use the same private file at the user's explicit choice.
 - The Electron renderer is sandboxed with `contextIsolation` enabled and Node integration disabled.
-- The update check contacts the public GitHub Releases API and can be disabled with
-  `SAVR_DISABLE_UPDATES=1`. There is no analytics or error reporting service.
+- Update checks contact the public GitHub Releases API. An update is downloaded over HTTPS, verified
+  against the release SHA-256 asset, and only installed after confirmation. Update checks and
+  downloads can be disabled with `SAVR_DISABLE_UPDATES=1`. There is no analytics or error reporting
+  service.
 - The bundled restic binary is pinned in [`vendor/versions.json`](vendor/versions.json) and verified
   against its SHA-256 digest at build time. The binary is not committed to Git.
 

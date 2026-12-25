@@ -10,8 +10,10 @@ import type {
   RepositoryConfig,
   RepositoryStats,
   ThemePreference,
+  UpdateDownloadState,
   UpdateInfo
 } from '../../shared/types'
+import type { Result } from '../../shared/ipc'
 import Sidebar, { type Page } from './components/Sidebar'
 import HomePage from './components/HomePage'
 import SetsPage from './components/SetsPage'
@@ -23,7 +25,20 @@ import HistoryPage from './components/HistoryPage'
 import BrowsePage from './components/BrowsePage'
 import SetupPage from './components/SetupPage'
 import GuidePage from './components/GuidePage'
+import UpdateNotice from './components/UpdateNotice'
 import { Icon } from './icons'
+
+const EMPTY_UPDATE_DOWNLOAD: UpdateDownloadState = {
+  version: null,
+  status: 'idle',
+  progress: null,
+  result: null,
+  error: null
+}
+
+function idleUpdateDownload(version: string | null): UpdateDownloadState {
+  return { ...EMPTY_UPDATE_DOWNLOAD, version }
+}
 
 export default function App() {
   const { i18n, t } = useTranslation()
@@ -33,6 +48,10 @@ export default function App() {
   const toastTimer = useRef<number | null>(null)
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [updateChecking, setUpdateChecking] = useState(false)
+  const [updateDownload, setUpdateDownload] = useState<UpdateDownloadState>(EMPTY_UPDATE_DOWNLOAD)
+  const updateCheckInFlight = useRef(false)
+  const updateDownloadInFlight = useRef(false)
 
   const [sets, setSets] = useState<BackupSet[]>([])
   const [history, setHistory] = useState<HistoryEntry[]>([])
@@ -98,6 +117,140 @@ export default function App() {
     [t]
   )
 
+  const checkForUpdates = useCallback(async (): Promise<Result<UpdateInfo> | null> => {
+    if (updateCheckInFlight.current) return null
+    updateCheckInFlight.current = true
+    setUpdateChecking(true)
+    try {
+      const result = await window.api.checkForUpdates()
+      if (result.ok && result.data) {
+        const info = result.data
+        if (info.hasUpdate) {
+          setUpdate(info)
+          setUpdateDismissed(false)
+          setUpdateDownload((current) =>
+            current.version === info.latestVersion
+              ? current
+              : idleUpdateDownload(info.latestVersion)
+          )
+        } else {
+          setUpdate(null)
+          setUpdateDownload(idleUpdateDownload(null))
+        }
+      }
+      return result
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'updateCheckFailed'
+      }
+    } finally {
+      updateCheckInFlight.current = false
+      setUpdateChecking(false)
+    }
+  }, [])
+
+  const manualCheckUpdates = useCallback(async (): Promise<void> => {
+    if (
+      updateDownload.status === 'downloading' ||
+      updateDownload.status === 'verifying' ||
+      updateDownload.status === 'installing'
+    ) {
+      notify(t('errors.updateDownloadInProgress'))
+      return
+    }
+    const result = await checkForUpdates()
+    if (!result) return
+    if (!result.ok || !result.data) {
+      notify(describe(result.error, result.detail))
+      return
+    }
+    if (result.data.hasUpdate) {
+      notify(t('update.found', { version: result.data.latestVersion }))
+    } else {
+      notify(t('update.upToDate'))
+    }
+  }, [checkForUpdates, describe, notify, t, updateDownload.status])
+
+  const startUpdateDownload = useCallback(async (): Promise<void> => {
+    if (!update || updateDownloadInFlight.current) return
+    if (
+      updateDownload.status === 'downloading' ||
+      updateDownload.status === 'verifying' ||
+      updateDownload.status === 'installing'
+    ) {
+      return
+    }
+    updateDownloadInFlight.current = true
+    const version = update.latestVersion
+    setUpdateDownload({
+      version,
+      status: 'downloading',
+      progress: null,
+      result: null,
+      error: null
+    })
+    try {
+      const result = await window.api.downloadUpdate()
+      if (!result.ok || !result.data) {
+        throw new Error(result.error ?? 'updateDownloadFailed')
+      }
+      const downloaded = result.data
+      setUpdateDownload((current) =>
+        current.version === version
+          ? { version, status: 'ready', progress: null, result: downloaded, error: null }
+          : current
+      )
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'updateDownloadFailed'
+      setUpdateDownload((current) => {
+        if (current.version !== version) return current
+        if (code === 'updateDownloadCancelled') return idleUpdateDownload(version)
+        return { version, status: 'error', progress: null, result: null, error: code }
+      })
+    } finally {
+      updateDownloadInFlight.current = false
+    }
+  }, [update, updateDownload.status])
+
+  const cancelUpdateDownload = useCallback(async (): Promise<void> => {
+    const result = await window.api.cancelUpdateDownload()
+    if (!result.ok) notify(describe(result.error, result.detail))
+  }, [describe, notify])
+
+  const installUpdate = useCallback(async (): Promise<void> => {
+    if (progress) {
+      notify(t('update.installBusy'))
+      return
+    }
+    setUpdateDownload((current) =>
+      current.status === 'ready' ? { ...current, status: 'installing', error: null } : current
+    )
+    try {
+      const result = await window.api.installUpdate()
+      if (!result.ok) throw new Error(result.error ?? 'updateInstallFailed')
+    } catch (error) {
+      const code = error instanceof Error ? error.message : 'updateInstallFailed'
+      setUpdateDownload((current) =>
+        current.status === 'installing' ? { ...current, status: 'ready', error: code } : current
+      )
+      notify(describe(code))
+    }
+  }, [describe, notify, progress, t])
+
+  const showUpdateFile = useCallback(async (): Promise<void> => {
+    const file = updateDownload.result?.path
+    if (!file) return
+    const result = await window.api.showItem(file)
+    if (!result.ok) notify(describe(result.error, result.detail))
+  }, [describe, notify, updateDownload.result?.path])
+
+  const openUpdateSource = useCallback(async (): Promise<void> => {
+    if (!update?.sourceUrl) return
+    const result = await window.api.openExternal(update.sourceUrl)
+    if (!result.ok) notify(describe(result.error, result.detail))
+  }, [describe, notify, update?.sourceUrl])
+
   const refreshState = useCallback(async () => {
     const result = await window.api.getState()
     if (!result.ok || !result.data) return
@@ -132,10 +285,9 @@ export default function App() {
         await applyLanguage(stateResult.data.settings.language)
         if (stateResult.data.activeRepository) await loadRepositoryData()
       }
-      const updateResult = await window.api.checkForUpdates()
-      if (updateResult.ok && updateResult.data?.hasUpdate) setUpdate(updateResult.data)
+      await checkForUpdates()
     })()
-  }, [applyLanguage, loadRepositoryData])
+  }, [applyLanguage, checkForUpdates, loadRepositoryData])
 
   useEffect(() => {
     const offProgress = window.api.onProgress((payload) => {
@@ -159,6 +311,20 @@ export default function App() {
       offFinished()
     }
   }, [describe, loadRepositoryData, notify, t])
+
+  useEffect(() => {
+    const off = window.api.onUpdateProgress((updateProgress) => {
+      setUpdateDownload((current) => {
+        if (current.status !== 'downloading' && current.status !== 'verifying') return current
+        return {
+          ...current,
+          status: updateProgress.phase === 'verify' ? 'verifying' : 'downloading',
+          progress: updateProgress
+        }
+      })
+    })
+    return off
+  }, [])
 
   const startBackup = useCallback(
     async (setId: string) => {
@@ -265,6 +431,22 @@ export default function App() {
     )
   }
 
+  const updateNotice =
+    update && !updateDismissed ? (
+      <UpdateNotice
+        update={update}
+        download={updateDownload}
+        installBlocked={progress !== null}
+        describe={describe}
+        onDismiss={() => setUpdateDismissed(true)}
+        onDownload={() => void startUpdateDownload()}
+        onCancel={() => void cancelUpdateDownload()}
+        onInstall={() => void installUpdate()}
+        onShowFile={() => void showUpdateFile()}
+        onSource={() => void openUpdateSource()}
+      />
+    ) : null
+
   return (
     <div className="app">
       <Sidebar
@@ -275,8 +457,7 @@ export default function App() {
         onSelectRepository={changeRepository}
         language={state.settings.language}
         onChangeLanguage={changeLanguage}
-        update={updateDismissed ? null : update}
-        onDismissUpdate={() => setUpdateDismissed(true)}
+        updateNotice={updateNotice}
         theme={theme}
         onChangeTheme={setTheme}
         version={state.version}
@@ -373,7 +554,14 @@ export default function App() {
         )}
         {page === 'guide' && <GuidePage onNavigate={setPage} />}
         {page === 'settings' && (
-          <SettingsPage state={state} sets={sets} onChanged={reload} notify={notify} />
+          <SettingsPage
+            state={state}
+            sets={sets}
+            onChanged={reload}
+            notify={notify}
+            checkingUpdates={updateChecking}
+            onCheckUpdates={manualCheckUpdates}
+          />
         )}
       </main>
       {toast && (

@@ -14,7 +14,13 @@ import {
   saveSettings,
   type StoredSettings
 } from './store'
-import { checkForUpdates } from './updates'
+import {
+  cancelUpdateDownload,
+  checkForUpdates,
+  downloadUpdate,
+  installUpdate,
+  setUpdateEvents
+} from './updates'
 import * as service from './service'
 import { ResticError } from './restic/runner'
 
@@ -87,6 +93,9 @@ function registerIpc(): void {
   })
 
   handle('updates:check', () => checkForUpdates())
+  handle('updates:download', () => downloadUpdate())
+  handle('updates:cancel', () => cancelUpdateDownload())
+  handle('updates:install', () => installUpdate())
 
   handle('shell:openExternal', (url: string) => {
     if (typeof url === 'string' && /^https?:\/\//.test(url)) {
@@ -289,8 +298,12 @@ export function initBackend(): void {
     onFinished: (result: JobResult) => broadcast('job:finished', result)
   })
   registerIpc()
+  setUpdateEvents({
+    onProgress: (progress) => broadcast('updates:progress', progress)
+  })
 
   app.on('before-quit', () => {
+    cancelUpdateDownload()
     service.cancelAll()
     // A FUSE mount whose process outlives the app leaves a hanging directory behind.
     void service.disposeMount()

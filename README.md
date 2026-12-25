@@ -62,6 +62,11 @@ only that landing, download, and guide site; it does not create or store backups
     scheduling, restore, health, troubleshooting, settings, and backup habits;
   - the same guide opens from the first-run repository screen;
   - collapsible sections, selectable text, and English/Arabic content.
+- **Verified in-app updates**:
+  - checks for a newer release at startup and from **Check for updates** in Settings;
+  - downloads the release AppImage inside the app with progress and cancellation;
+  - verifies the published SHA-256 hash before offering **Install and restart** when running as an
+    AppImage.
 - **Migrations**:
   - several repositories with a switcher in the sidebar;
   - mirror copies to a second repository;
@@ -69,7 +74,7 @@ only that landing, download, and guide site; it does not create or store backups
 - **Privacy**:
   - restic encryption and your repository password;
   - no account, no telemetry, and no SAVR cloud service;
-  - update checks contact GitHub and fail silently.
+  - update checks contact GitHub; automatic checks fail silently.
 - **English and Arabic**:
   - English is the default on first launch;
   - switch languages from the setup screen or sidebar;
@@ -133,8 +138,9 @@ repositories.
   main process.
 - restic runs without a shell. The password is passed through a temporary `0600` file referenced
   by `RESTIC_PASSWORD_FILE`.
-- There is no telemetry or analytics. The update check is a single request to the public GitHub
-  Releases API and is disabled by `SAVR_DISABLE_UPDATES=1`.
+- There is no telemetry or analytics. Update checks contact the public GitHub Releases API; a
+  downloaded update only fetches its release assets over HTTPS and is verified against the
+  published SHA-256 hash before installation. `SAVR_DISABLE_UPDATES=1` disables update checks.
 - The password is the only key. There is no recovery key.
 
 See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md) for the full model.
@@ -187,7 +193,8 @@ restore safety, scheduling/CLI behavior, IPC wiring, locale parity, website beha
 localization isolation, and release metadata. The restic integration suite creates a real
 repository and verifies that backups contain exactly the selected files, deduplicate correctly, and
 that scheduled checks, restore drills, and retention pruning work. The Electron test opens the guide
-from first-run setup and verifies its navigation from the sidebar.
+from first-run setup and verifies its navigation from the sidebar. Update download tests cover
+streaming, cancellation, checksum verification, and invalid release assets.
 
 ## Architecture
 

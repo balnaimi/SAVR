@@ -9,7 +9,7 @@ network service owned by the project.
 ```text
 Electron main process (src/main)
   - restic child processes, repository/settings stores, systemd timers
-  - restore safety, FUSE mounting, update checks
+  - restore safety, FUSE mounting, update checks, verified downloads, and AppImage replacement
   - IPC handlers and application window
 
 Preload bridge (src/preload)
@@ -49,6 +49,7 @@ Typical files:
   restic-cache/             restic metadata cache
   logs/                     per-command logs
   tmp/                      temporary selection manifests
+  updates/                  downloaded and verified AppImage updates
 ```
 
 Repositories themselves live wherever the user configured them: a local folder, an SFTP target, or
@@ -183,13 +184,27 @@ The renderer does not throw unhandled restic failures; it translates known error
 locale catalogs and shows unknown codes with their detail. Read-only pages select a repository
 explicitly; write operations use the set's own repository.
 
-## Electron update check
+## Electron update check and download
 
-On startup the renderer asks the main process to check GitHub Releases. The request is a single
-HTTPS call to `api.github.com`, with an eight-second timeout. If an AppImage asset is present, the
-UpdateNotice shows the version, size, and a browser link. Network failure is silent.
+On startup, and when the user selects **Check for updates** in Settings, the main process reads
+GitHub Releases with an eight-second timeout. If an update is available, the sidebar UpdateNotice
+shows its version and size. Startup checks fail silently when offline; manual checks report the
+failure. The release page remains available as a fallback.
 
-`SAVR_DISABLE_UPDATES=1` disables this check (used by tests and offline demos).
+`src/main/updateDownload.ts` performs the download:
+
+- fetches the release checksum file and requires a digest for the exact AppImage file name;
+- streams the AppImage into `updates/` with progress and cancellation;
+- hashes while streaming and compares the published SHA-256 before making the file executable;
+- deletes mismatches and partial files;
+- reuses an already verified copy of the same release.
+
+When SAVR runs as an AppImage, **Install and restart** asks for confirmation, re-hashes the
+downloaded file, and starts a detached helper. The helper waits for the current process to exit,
+replaces the AppImage, and launches it. Unpacked and development builds offer the verified file and
+the release page instead.
+
+`SAVR_DISABLE_UPDATES=1` disables update checks (used by tests and offline demos).
 
 ## Website
 
@@ -256,7 +271,7 @@ present, and compares the packaged restic binary with `vendor/restic`.
 
 - Unit tests run with Vitest and cover the engine, filters, restic arguments and parsing, restore
   safety, restore drills, maintenance storage, scheduling, IPC wiring, locales, the website, and
-  localization boundaries.
+  localization boundaries, plus update checksum and streaming-download behavior.
 - `npm run test:integration` creates a real restic repository and exercises scanning, backup
   selection, progress totals, deduplication, scheduled checks, restore drills, and retention.
 - `npm run test:e2e` launches the built Electron app through Playwright and verifies English

@@ -30,6 +30,11 @@ hosted service.
 - A built-in user guide in the sidebar and on the first-run screen, with quick-start steps,
   task-by-task instructions, troubleshooting, and backup habits in English and Arabic.
 
+## Shipped in 2.3.0
+
+- Startup and manual update checks, in-app AppImage downloads with progress and cancellation,
+  SHA-256 verification, and an explicit Install and restart flow for AppImage builds.
+
 ## Next
 
 ### 1. Tray and background presence
@@ -64,14 +69,7 @@ Repository checks, restore drills, and retention pruning now have their own per-
 Still planned: scheduling mirror copies and a periodic summary of last successful backups and
 failures.
 
-### 4. In-app update download and verification
-
-The update notice currently opens the GitHub release in the browser. Add an in-app flow that
-downloads the AppImage and its SHA-256 file, verifies the checksum, and only then offers to replace
-the current AppImage. Keep the option to open the release page. Any update mechanism must make the
-verification result visible rather than silently replacing the executable.
-
-### 5. Better restore reports
+### 4. Better restore reports
 
 The restore flow already keeps overwritten files in `.savr-replaced/` and previews the destination.
 Add:
@@ -83,24 +81,24 @@ Add:
 
 ## Later
 
-### 6. Cross-platform builds
+### 5. Cross-platform builds
 
 The current release is Linux-only. If the app grows beyond Linux, add Windows and macOS installers
 after verifying restic, systemd alternatives, keyring support, and filesystem path handling. This
 does not change the repository format.
 
-### 7. More languages
+### 6. More languages
 
 Keep English as the key-shape source and Arabic as the first complete translation. Add further
 locale catalogs only when a maintainer can keep them in sync; the locale parity tests should expand
 to every new catalog.
 
-### 8. Accessibility and keyboard workflows
+### 7. Accessibility and keyboard workflows
 
 Add keyboard shortcuts for the main actions, improve landmark and heading semantics across every
 page, review focus order in dialogs, and test with screen readers and high-contrast themes.
 
-### 9. Repository and engine maintenance
+### 8. Repository and engine maintenance
 
 - Surface restic version updates with a compatibility test against a real repository before
   promoting a new binary.
@@ -109,7 +107,7 @@ page, review focus order in dialogs, and test with screen readers and high-contr
 - Explore per-set include patterns for advanced users without replacing the preview-first selection
   model.
 
-### 10. Performance for very large repositories
+### 9. Performance for very large repositories
 
 Review the main-process work for large scans and many snapshots. Candidate improvements include
 incremental listing, cached counts per set, and streaming progress for very large directories. Keep

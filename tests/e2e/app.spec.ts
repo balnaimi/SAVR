@@ -69,6 +69,10 @@ test('starts in English and creates a restic repository', async () => {
     await expect(page.getByText(/Wrong password or missing saved password/)).toBeVisible()
     await page.getByRole('button', { name: 'Open Health' }).click()
     await expect(page.getByText('Restore drill', { exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: 'Check for updates' }).click()
+    await expect(page.getByText('SAVR is up to date.')).toBeVisible()
   } finally {
     await app.close().catch(() => undefined)
     await rm(data, { recursive: true, force: true })

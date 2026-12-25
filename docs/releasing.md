@@ -76,8 +76,10 @@ The release also reveals the generated `APPIMAGE` file's SHA-256 on the release 
 sha256sum -c savr-<version>-linux-x86_64.AppImage.sha256
 ```
 
-The application's update check only points users to a newer GitHub release. It does not install an
-update automatically.
+The application checks GitHub Releases at startup and from Settings. When a newer release includes
+both the AppImage and its `.sha256` asset, SAVR can download and verify it in the app and offer
+**Install and restart** when running as an AppImage. Keep both assets in every release; a release
+without the checksum is not eligible for in-app download.
 
 `npm run package:linux` ends with `scripts/check-package.mjs`. That check fails if `app.asar`
 contains anything other than `out/` and `package.json`, if packaged resources are missing, if the

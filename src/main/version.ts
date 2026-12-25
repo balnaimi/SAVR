@@ -1,8 +1,14 @@
+import { basename } from 'path'
+
 export interface LatestRelease {
   tag: string
   name: string
   url: string
   sourceUrl: string
+  /** direct download URL of the matching .sha256 asset, when present */
+  checksumUrl: string
+  /** name of the AppImage asset, when present */
+  assetName: string
   /** size of the recommended download asset, when the server reports one */
   size: number | null
 }
@@ -29,9 +35,13 @@ export function compareVersions(a: string, b: string): number {
   return 0
 }
 
+function assetFileName(asset: { browser_download_url?: string; name?: string }): string {
+  return (asset.name || basename(asset.browser_download_url || '')).toLowerCase()
+}
+
 /**
- * Pick the highest, non-draft, non-prerelease release from a GitHub
- * releases response, preferring the first asset's direct download URL.
+ * Pick the highest, non-draft, non-prerelease release from a GitHub releases response.
+ * The AppImage and its SHA-256 asset are selected by file name, not by asset order.
  */
 export function latestReleaseInfo(releases: unknown[]): LatestRelease | null {
   const list = Array.isArray(releases) ? releases : []
@@ -53,16 +63,21 @@ export function latestReleaseInfo(releases: unknown[]): LatestRelease | null {
 
     if (!best || compareVersions(tag, bestTag) > 0) {
       bestTag = tag
-      // Prefer the AppImage over the checksum file that may be listed first.
-      const asset =
-        r.assets?.find((item) => (item.name ?? '').toLowerCase().endsWith('.appimage')) ??
-        r.assets?.[0]
+      const appImage = r.assets?.find((item) => assetFileName(item).endsWith('.appimage'))
+      const assetName = appImage
+        ? appImage.name || basename(appImage.browser_download_url || '')
+        : ''
+      const checksum = appImage
+        ? r.assets?.find((item) => assetFileName(item) === `${assetName}.sha256`.toLowerCase())
+        : undefined
       best = {
         tag,
         name: r.name || r.tag_name || tag,
-        url: asset?.browser_download_url || r.html_url || '',
+        url: appImage?.browser_download_url || '',
         sourceUrl: r.html_url || '',
-        size: typeof asset?.size === 'number' ? asset.size : null
+        checksumUrl: checksum?.browser_download_url || '',
+        assetName,
+        size: typeof appImage?.size === 'number' ? appImage.size : null
       }
     }
   }

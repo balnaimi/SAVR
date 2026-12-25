@@ -103,7 +103,19 @@ export default {
     scheduleEnableFailed: 'كتبنا ملفات الجدولة لكن systemd ما فعّلها.',
     maintenanceTasksRequired: 'اختر مهمة صيانة واحدة على الأقل قبل الجدولة.',
     drillNoSnapshots: 'لا توجد نسخ لاختبارها. شغّل نسخة احتياطية أولًا.',
-    drillNoFiles: 'أحدث نسخة لا تحتوي ملفات مناسبة للاختبار.'
+    drillNoFiles: 'أحدث نسخة لا تحتوي ملفات مناسبة للاختبار.',
+    updateCheckFailed: 'ما قدرنا نتحقق من التحديثات. تأكد من اتصال الإنترنت وحاول مرة ثانية.',
+    updateNotAvailable: 'ما فيه تحديث متوفر.',
+    updateChecksumMissing:
+      'هذا الإصدار ما فيه ملف SHA-256 للتحقق، فما يمكن تنزيل التحديث من داخل البرنامج.',
+    updateDownloadFailed: 'ما قدرنا ننزّل التحديث.',
+    updateChecksumInvalid: 'ملف التحقق الخاص بهذا الإصدار غير صالح.',
+    updateChecksumMismatch: 'الملف المنزّل ما يطابق بصمة SHA-256 المنشورة، فحذفناه.',
+    updateDownloadCancelled: 'تم إلغاء تنزيل التحديث.',
+    updateDownloadInProgress: 'فيه تنزيل تحديث جارٍ.',
+    updateInstallUnavailable: 'التثبيت التلقائي متاح فقط لما يكون SAVR شغّال كـ AppImage.',
+    updateNotVerified: 'التحديث ما تم التحقق منه. نزّله مرة ثانية قبل التثبيت.',
+    updateInstallFailed: 'ما قدرنا نثبّت التحديث.'
   },
   setup: {
     title: 'اضبط مستودع النسخ',
@@ -468,6 +480,8 @@ export default {
     settingsStep4:
       '«الاستيراد من تطبيق آخر» يقرأ اختيارات المجلدات من Pika Backup وVorta. لقطات Borg ما يقدر restic يقرأها، فتُعاد تهيئة الاختيار فقط.',
     settingsStep5: 'افتح مجلد البيانات أو السجلات وقت ما تحتاج تنسخ إعدادات SAVR أو تتفحص مشكلة.',
+    settingsStep6:
+      'استخدم «التحقق من التحديثات» في الإعدادات للبحث عن إصدار جديد. إذا كان SAVR يعمل كـ AppImage، فإن التنزيل الذي يجتاز التحقق يستطيع استبداله وإعادة تشغيل التطبيق.',
     settingsNote:
       'يحفظ SAVR الإعدادات والجداول والسجلات على هذا الجهاز. بيانات المستودع تبقى بصيغة restic القياسية، وتقدر تفحصها بـ restic بعد.',
     settingsAction: 'افتح الإعدادات',
@@ -483,6 +497,8 @@ export default {
     title: 'الإعدادات',
     languageTitle: 'اللغة',
     languageDesc: 'بدّل بين العربية والإنجليزية من أسفل القائمة الجانبية.',
+    checkUpdates: 'التحقق من التحديثات',
+    checkingUpdates: 'جارٍ التحقق...',
     testConnection: 'اختبر الاتصال',
     testing: 'جارٍ الاختبار...',
     testOk: 'الاتصال شغّال — {{count}} نسخة محفوظة.',
@@ -664,7 +680,22 @@ export default {
   },
   update: {
     available: 'تحديث جديد',
-    download: 'تحميل',
-    source: 'المصدر'
+    download: 'نزّل التحديث',
+    source: 'صفحة الإصدار',
+    downloading: 'جارٍ تنزيل التحديث...',
+    verifying: 'جارٍ التحقق من SHA-256...',
+    verified: 'تم التحقق من SHA-256',
+    installing: 'جارٍ تثبيت التحديث وإعادة التشغيل...',
+    installRestart: 'ثبّت وأعد التشغيل',
+    showFile: 'أظهر الملف',
+    installUnavailable: 'التثبيت التلقائي متاح لما يكون SAVR شغّال كـ AppImage.',
+    downloadUnavailable: 'هذا الإصدار ما فيه ملف AppImage مع بصمة تحقق للتنزيل.',
+    found: 'الإصدار {{version}} من SAVR متوفر.',
+    upToDate: 'SAVR محدّث.',
+    installTitle: 'تثبيت التحديث وإعادة التشغيل؟',
+    installBody:
+      'سيُغلق SAVR، ويستبدل ملف AppImage بالإصدار {{version}}، ثم يبدأ من جديد. بياناتك تبقى على هذا الجهاز.',
+    installConfirm: 'ثبّت وأعد التشغيل',
+    installBusy: 'فيه نسخة احتياطية شغّالة. انتظرها تخلص قبل تثبيت التحديث.'
   }
 }

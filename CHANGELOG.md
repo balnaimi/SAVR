@@ -17,6 +17,16 @@ a release.
 
 ## [Unreleased]
 
+### Added
+
+- **In-app update checks and downloads**. SAVR checks GitHub Releases at startup and can check
+  again from **Check for updates** in Settings. When a newer release is available, the update card
+  downloads its AppImage inside the app with progress, cancellation, and a SHA-256 verification
+  step. The verified file can be shown in the file manager, and when SAVR is running as an AppImage
+  it can replace itself and restart after a confirmation.
+- Update errors and statuses are available in English and Arabic, and the release page remains
+  available as a fallback.
+
 ## [2.2.0] - 2026-12-25
 
 ### Added
