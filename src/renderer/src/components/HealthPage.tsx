@@ -1,14 +1,23 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BackupSet, HealthReport, JobProgress, Language } from '../../../shared/types'
+import type {
+  BackupSet,
+  HealthReport,
+  JobProgress,
+  Language,
+  MaintenanceState
+} from '../../../shared/types'
 import { Icon } from '../icons'
-import { formatDateTime } from '../lib'
+import { formatBytes, formatDateTime, formatNumber } from '../lib'
+import MaintenancePanel from './MaintenancePanel'
 import JobProgressCard from './JobProgressCard'
 
 interface Props {
+  repositoryId: string | null
   sets: BackupSet[]
   language: Language
   notify: (message: string) => void
+  describe: (code?: string, detail?: string) => string
   onRetentionChanged: () => Promise<void>
   progress: JobProgress | null
   progressSetName?: string
@@ -16,9 +25,11 @@ interface Props {
 }
 
 export default function HealthPage({
+  repositoryId,
   sets,
   language,
   notify,
+  describe,
   onRetentionChanged,
   progress,
   progressSetName,
@@ -30,13 +41,43 @@ export default function HealthPage({
   const [withData, setWithData] = useState(false)
   const [retentionResult, setRetentionResult] = useState<Record<string, string[]>>({})
   const [busySet, setBusySet] = useState<string | null>(null)
+  const [maintenance, setMaintenance] = useState<MaintenanceState | null>(null)
+  const [drilling, setDrilling] = useState(false)
+
+  const loadMaintenance = useCallback(async (): Promise<void> => {
+    if (!repositoryId) {
+      setMaintenance(null)
+      setReport(null)
+      return
+    }
+    const result = await window.api.maintenanceState(repositoryId)
+    if (result.ok && result.data) {
+      setMaintenance(result.data)
+      setReport(result.data.lastCheck)
+    }
+  }, [repositoryId])
+
+  useEffect(() => {
+    setReport(null)
+    setRetentionResult({})
+    setMaintenance(null)
+    void loadMaintenance()
+  }, [loadMaintenance])
+
+  const applyMaintenanceState = useCallback((next: MaintenanceState): void => {
+    setMaintenance(next)
+    setReport(next.lastCheck)
+  }, [])
 
   const runCheck = async (): Promise<void> => {
     setChecking(true)
     try {
-      const result = await window.api.checkHealth(withData ? '5%' : null)
-      if (!result.ok || !result.data) throw new Error(result.error)
+      const result = await window.api.checkHealth(withData ? '5%' : null, repositoryId ?? undefined)
+      if (!result.ok || !result.data) {
+        throw new Error(describe(result.error, result.detail))
+      }
       setReport(result.data)
+      await loadMaintenance()
       if (!result.data.ok) notify(t('health.failed'))
       else notify(t('health.ok'))
     } catch (error) {
@@ -46,11 +87,30 @@ export default function HealthPage({
     }
   }
 
+  const runDrill = async (): Promise<void> => {
+    if (!repositoryId) return
+    setDrilling(true)
+    try {
+      const result = await window.api.runRestoreDrill(repositoryId)
+      if (!result.ok || !result.data) {
+        throw new Error(describe(result.error, result.detail))
+      }
+      notify(result.data.ok ? t('health.drillPassed') : t('health.drillFailed'))
+      await loadMaintenance()
+    } catch (error) {
+      notify(error instanceof Error ? error.message : t('errors.generic'))
+    } finally {
+      setDrilling(false)
+    }
+  }
+
   const runRetention = async (set: BackupSet, dryRun: boolean): Promise<void> => {
     setBusySet(set.id)
     try {
       const result = await window.api.applyRetention({ setId: set.id, dryRun })
-      if (!result.ok || !result.data) throw new Error(result.error)
+      if (!result.ok || !result.data) {
+        throw new Error(describe(result.error, result.detail))
+      }
       setRetentionResult((previous) => ({ ...previous, [set.id]: result.data?.removed ?? [] }))
       if (!dryRun) {
         notify(
@@ -154,6 +214,94 @@ export default function HealthPage({
             </>
           )}
         </div>
+
+        <div className="card">
+          <div className="card-title">
+            <Icon name="shield" size={16} />
+            {t('health.drillTitle')}
+          </div>
+          <div className="card-desc">{t('health.drillDesc')}</div>
+          <div className="toolbar-row">
+            <button
+              className="btn btn-primary"
+              onClick={() => void runDrill()}
+              disabled={drilling || !repositoryId}
+            >
+              <Icon name="play" size={15} />
+              {drilling ? t('health.drillRunning') : t('health.drillRun')}
+            </button>
+          </div>
+
+          {!maintenance?.lastDrill ? (
+            <div className="hint" style={{ marginTop: 14 }}>
+              {t('health.drillNever')}
+            </div>
+          ) : (
+            <>
+              <div className="detail-grid" style={{ marginTop: 18 }}>
+                <div className="detail-item">
+                  <div className="label">{t('common2.date')}</div>
+                  <div className="value mono">
+                    {formatDateTime(maintenance.lastDrill.finishedAt, language)}
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('common.status')}</div>
+                  <div className="value">
+                    <span className={'badge ' + (maintenance.lastDrill.ok ? 'green' : 'red')}>
+                      {maintenance.lastDrill.ok
+                        ? t('health.maintenancePassed')
+                        : t('health.maintenanceFailedShort')}
+                    </span>
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('health.drillSnapshot')}</div>
+                  <div className="value mono">{maintenance.lastDrill.snapshotShortId ?? '—'}</div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('health.drillFiles')}</div>
+                  <div className="value mono">
+                    {formatNumber(maintenance.lastDrill.filesChecked, language)}
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('health.drillBytes')}</div>
+                  <div className="value mono">
+                    {formatBytes(maintenance.lastDrill.bytesChecked)}
+                  </div>
+                </div>
+              </div>
+              {maintenance.lastDrill.errors.length > 0 && (
+                <div className="notice warn">
+                  <Icon name="alert" size={16} />
+                  <div>
+                    <div>{t('health.drillErrors')}</div>
+                    <ul className="plain-list">
+                      {maintenance.lastDrill.errors.map((error) => (
+                        <li key={error} className="mono small">
+                          {error}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {maintenance && repositoryId && (
+          <MaintenancePanel
+            key={repositoryId}
+            repositoryId={repositoryId}
+            state={maintenance}
+            language={language}
+            notify={notify}
+            describe={describe}
+            onState={applyMaintenanceState}
+          />
+        )}
 
         <div className="card">
           <div className="card-title">

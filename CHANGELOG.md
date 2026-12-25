@@ -17,6 +17,30 @@ a release.
 
 ## [Unreleased]
 
+### Added
+
+- **Restore drills** on the Health page. SAVR restores a small deterministic sample from the newest
+  snapshot into a temporary folder, verifies the restored files, and keeps the result, including
+  failures. The sample is scoped to one backup root so root-owned ancestor directories do not make
+  a valid drill fail.
+- **Scheduled repository maintenance**. Each repository can now run a repository check (optionally
+  with the five-percent data-read pass), a restore drill, and optional retention pruning on its own
+  systemd user timer. Retention is skipped when the check or drill fails.
+- **Manual maintenance runs** from the Health page, with a confirmation before retention is applied.
+- **Persistent health history**: the last repository check, restore drill, and maintenance run are
+  saved per repository in `maintenance.json`. The schedule and next timer run are shown live on the
+  Health page.
+- The headless `--maintenance <repository-id>` command used by maintenance timers.
+
+### Fixed
+
+- Snapshot browsing and restore drills now handle `restic ls --json` output, which is newline-delimited
+  JSON rather than one JSON document.
+- Retention previews, pruning, and snapshot removal now handle the prune summary that restic prints
+  after its JSON forget results.
+- Repository checks, restores, and retention now wait up to 30 seconds when another restic process
+  holds the repository lock, instead of failing immediately during a background stats refresh.
+
 ## [2.0.1] - 2026-12-25
 
 ### Changed

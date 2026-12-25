@@ -235,6 +235,75 @@ export interface HealthReport {
   suggestion: string | null
 }
 
+export interface RestoreDrillFile {
+  path: string
+  size: number
+}
+
+export interface RestoreDrillReport {
+  startedAt: string
+  finishedAt: string
+  ok: boolean
+  snapshotId: string | null
+  snapshotShortId: string | null
+  snapshotTime: string | null
+  files: RestoreDrillFile[]
+  filesChecked: number
+  bytesChecked: number
+  errors: string[]
+  durationMs: number
+}
+
+export interface MaintenanceConfig {
+  schedule: ScheduleSpec
+  check: boolean
+  drill: boolean
+  retention: boolean
+  /** optional restic `--read-data-subset` value for the scheduled check */
+  readDataSubset: string | null
+}
+
+export const DEFAULT_MAINTENANCE_CONFIG: MaintenanceConfig = {
+  schedule: { ...DEFAULT_SCHEDULE, kind: 'off' },
+  check: true,
+  drill: true,
+  retention: false,
+  readDataSubset: null
+}
+
+export type MaintenanceTask = 'check' | 'drill' | 'retention'
+
+export interface RetentionRunResult {
+  ok: boolean
+  /** number of backup sets processed */
+  sets: number
+  removed: number
+  errors: string[]
+}
+
+export interface MaintenanceRun {
+  id: string
+  repositoryId: string
+  startedAt: string
+  finishedAt: string
+  scheduled: boolean
+  ok: boolean
+  message: string
+  check: HealthReport | null
+  drill: RestoreDrillReport | null
+  retention: RetentionRunResult | null
+  /** tasks that were selected but intentionally skipped after an earlier failure */
+  skipped: MaintenanceTask[]
+}
+
+export interface MaintenanceState {
+  config: MaintenanceConfig
+  timer: ScheduleState
+  lastRun: MaintenanceRun | null
+  lastCheck: HealthReport | null
+  lastDrill: RestoreDrillReport | null
+}
+
 // ---------------------------------------------------------------------------
 // Jobs
 // ---------------------------------------------------------------------------

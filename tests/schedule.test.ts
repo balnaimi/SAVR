@@ -4,8 +4,11 @@ import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setDataDir } from '../src/main/paths'
 import {
+  applyMaintenanceTimer,
   applyTimer,
   calendarFor,
+  maintenanceTimerFiles,
+  maintenanceUnitName,
   removeTimer,
   timerFiles,
   unitDirectory,
@@ -88,6 +91,26 @@ describe('unitName', () => {
     expect(unitName('set/with:odd chars')).toBe('savr-backup-set-with-odd-chars')
     expect(unitName('x'.repeat(80)).length).toBeLessThanOrEqual('savr-backup-'.length + 40)
   })
+
+  it('uses a separate unit namespace for maintenance', () => {
+    expect(maintenanceUnitName('abc-123')).toBe('savr-maintenance-abc-123')
+    expect(maintenanceUnitName('repo/with:odd chars')).toBe('savr-maintenance-repo-with-odd-chars')
+  })
+})
+
+describe('maintenanceTimerFiles', () => {
+  it('runs the maintenance entry point for one repository', () => {
+    const files = maintenanceTimerFiles({
+      unit: 'savr-maintenance-repo-1',
+      executable: '/opt/savr.AppImage',
+      repositoryId: 'repo-1',
+      calendar: 'Sun 04:00'
+    })
+    expect(files.service).toContain('Description=SAVR maintenance (repo-1)')
+    expect(files.service).toContain('ExecStart="/opt/savr.AppImage" --maintenance "repo-1"')
+    expect(files.timer).toContain('OnCalendar=Sun 04:00')
+    expect(files.timer).toContain('Unit=savr-maintenance-repo-1.service')
+  })
 })
 
 describe('applyTimer and removeTimer', () => {
@@ -103,6 +126,9 @@ describe('applyTimer and removeTimer', () => {
   })
 
   afterEach(async () => {
+    await removeTimer('savr-backup-unit-test').catch(() => undefined)
+    await removeTimer('savr-backup-remove-me').catch(() => undefined)
+    await removeTimer('savr-maintenance-unit-test').catch(() => undefined)
     if (previousXdg === undefined) delete process.env.XDG_CONFIG_HOME
     else process.env.XDG_CONFIG_HOME = previousXdg
     await rm(dataDir, { recursive: true, force: true }).catch(() => undefined)
@@ -148,16 +174,56 @@ describe('applyTimer and removeTimer', () => {
     await expect(access(join(unitDirectory(), 'savr-backup-remove-me.timer'))).rejects.toThrow()
     await expect(access(join(unitDirectory(), 'savr-backup-remove-me.service'))).rejects.toThrow()
   })
+
+  it('writes a maintenance unit with the maintenance entry point', async () => {
+    const result = await applyMaintenanceTimer({
+      unit: 'savr-maintenance-unit-test',
+      executable: '/usr/bin/savr',
+      repositoryId: 'unit-test',
+      calendar: 'hourly'
+    })
+
+    const { readFile } = await import('fs/promises')
+    const service = await readFile(
+      join(unitDirectory(), 'savr-maintenance-unit-test.service'),
+      'utf8'
+    )
+    expect(service).toContain('--maintenance "unit-test"')
+    if (!result.ok) expect(result.error).toBe('scheduleEnableFailed')
+  })
 })
 
 describe('parseCliArgs', () => {
   it('reads the run-set flag in both forms', () => {
-    expect(parseCliArgs(['savr', '--run-set', 'abc'])).toEqual({ runSet: 'abc', quiet: false })
-    expect(parseCliArgs(['savr', '--run-set=abc'])).toEqual({ runSet: 'abc', quiet: false })
+    expect(parseCliArgs(['savr', '--run-set', 'abc'])).toEqual({
+      runSet: 'abc',
+      maintenance: null,
+      quiet: false
+    })
+    expect(parseCliArgs(['savr', '--run-set=abc'])).toEqual({
+      runSet: 'abc',
+      maintenance: null,
+      quiet: false
+    })
     expect(parseCliArgs(['savr', '--quiet', '--run-set', 'abc'])).toEqual({
       runSet: 'abc',
+      maintenance: null,
       quiet: true
     })
+  })
+
+  it('reads the maintenance flag in both forms', () => {
+    expect(parseCliArgs(['savr', '--maintenance', 'repo'])).toEqual({
+      runSet: null,
+      maintenance: 'repo',
+      quiet: false
+    })
+    expect(parseCliArgs(['savr', '--maintenance=repo'])).toEqual({
+      runSet: null,
+      maintenance: 'repo',
+      quiet: false
+    })
+    expect(parseCliArgs(['savr', '--maintenance']).maintenance).toBeNull()
   })
 
   it('ignores a missing value and unknown flags', () => {

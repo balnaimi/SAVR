@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, Menu } from 'electron'
 import path from 'path'
 import { initBackend } from './ipc'
 import { setDataDir } from './paths'
-import { parseCliArgs, reportScheduledRun } from './cli'
+import { parseCliArgs, reportScheduledMaintenance, reportScheduledRun } from './cli'
 
 const WIDTH = 1200
 const HEIGHT = 780
@@ -63,6 +63,12 @@ app.whenReady().then(async () => {
   if (cli.runSet) {
     // Headless mode: a systemd timer asks for one backup set, then the process exits.
     const exitCode = await reportScheduledRun(cli.runSet)
+    app.exit(exitCode)
+    return
+  }
+  if (cli.maintenance) {
+    // Headless mode: a systemd timer asks for one repository maintenance run.
+    const exitCode = await reportScheduledMaintenance(cli.maintenance)
     app.exit(exitCode)
     return
   }

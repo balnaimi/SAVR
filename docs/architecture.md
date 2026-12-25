@@ -41,6 +41,7 @@ Typical files:
   active-repository.json
   sets.json
   history.json
+  maintenance.json           per-repository schedule, last check, last drill, last run
   mirror.json
   credentials.json          safeStorage-encrypted passwords on the local keyring
   password-<id>             private 0600 fallback for scheduled runs
@@ -56,7 +57,8 @@ folder there.
 
 Settings and metadata files are written through a temporary file followed by a rename, so an
 interrupted write cannot truncate the previous JSON file. The files contain repository definitions,
-backup sets, history, and app preferences; repository passwords are not written to them.
+backup sets, history, maintenance history, and app preferences; repository passwords are not written
+to them.
 
 ## restic integration
 
@@ -76,6 +78,14 @@ process directly with `spawn`, without a shell. The runner:
 - strips inherited restic password variables (see `src/main/restic/env.ts`);
 - streams restic JSON output and progress to the job tracker;
 - captures stdout/stderr in a per-command log file.
+
+Repository checks, restores, and retention pass `--retry-lock 30s`, so a background stats refresh or
+another short restic operation does not immediately turn into a lock failure.
+
+Most restic commands return one JSON document. `restic ls` returns newline-delimited node records,
+and `restic forget --prune` prints the forget groups followed by a prune summary. The runner exposes
+both a single-document parser and a JSON-lines parser, so snapshot browsing, drills, and retention do
+not depend on one output shape.
 
 The password is never passed as a command-line argument. It is written to a temporary file and
 removed when the command finishes. Password temporary directories live under the operating
@@ -121,6 +131,12 @@ checks free space and resolves the set of files that would be replaced. `src/mai
 moves those files into `.savr-replaced/<timestamp>/` inside the destination, preserving their
 relative layout, so a mistaken restore can be reversed.
 
+Restore drills on the Health page choose a small deterministic sample from the newest snapshot,
+restore one backup root into a temporary folder, and verify that the selected files exist with the
+expected sizes. Restoring from `snapshot-id:<base-directory>` avoids replaying root-owned ancestor
+directories, which would otherwise fail ownership changes when SAVR runs as a normal user. The
+temporary folder is removed afterwards, while the report is kept in `maintenance.json`.
+
 The Browse page has two independent paths:
 
 - an in-app snapshot browser using `restic ls` and `restic dump` for file/folder export;
@@ -136,6 +152,8 @@ directory:
 ```text
 savr-backup-<set-id>.service
 savr-backup-<set-id>.timer
+savr-maintenance-<repository-id>.service
+savr-maintenance-<repository-id>.timer
 ```
 
 The service runs the current app executable with `--run-set <set-id>`. `src/main/cli.ts` parses
@@ -148,6 +166,10 @@ that flag and runs one set without opening a window. Exit codes are:
 The timer uses `Persistent=true`, so a missed run starts when the machine becomes available again.
 Scheduled runs read the password from the keyring or from the private `0600` fallback file.
 Desktop notifications report success or failure.
+
+Maintenance units run `--maintenance <repository-id>`. One run performs the configured subset of a
+repository check, a restore drill, and retention pruning. Retention is skipped when the check or
+drill fails. Exit codes are `0` success, `1` maintenance failed, and `2` unknown repository.
 
 ## State and IPC
 
@@ -227,8 +249,9 @@ present, and compares the packaged restic binary with `vendor/restic`.
 ## Tests
 
 - Unit tests run with Vitest and cover the engine, filters, restic arguments and parsing, restore
-  safety, storage, scheduling, IPC wiring, locales, the website, and localization boundaries.
+  safety, restore drills, maintenance storage, scheduling, IPC wiring, locales, the website, and
+  localization boundaries.
 - `npm run test:integration` creates a real restic repository and exercises scanning, backup
-  selection, progress totals, and deduplication.
+  selection, progress totals, deduplication, scheduled checks, restore drills, and retention.
 - `npm run test:e2e` launches the built Electron app through Playwright and verifies English
-  startup, language switching, and repository setup.
+  startup, language switching, repository setup, and the Health maintenance UI.

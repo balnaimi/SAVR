@@ -14,8 +14,11 @@ import type {
   JobProgressPayload,
   JobResult,
   Language,
+  MaintenanceConfig,
+  MaintenanceState,
   RepositoryConfig,
   RepositoryStats,
+  RestoreDrillReport,
   SelectionPreview,
   Snapshot,
   SnapshotNode,
@@ -177,6 +180,16 @@ const api = {
   // health ------------------------------------------------------------------
   checkHealth: (subset: string | null, repositoryId?: string): Promise<Result<HealthReport>> =>
     ipcRenderer.invoke(CHANNELS.healthCheck, { subset, repositoryId }),
+  runRestoreDrill: (repositoryId?: string): Promise<Result<RestoreDrillReport>> =>
+    ipcRenderer.invoke(CHANNELS.drillRun, repositoryId),
+  maintenanceState: (repositoryId?: string): Promise<Result<MaintenanceState>> =>
+    ipcRenderer.invoke(CHANNELS.maintenanceState, repositoryId),
+  saveMaintenance: (input: {
+    repositoryId?: string
+    config: MaintenanceConfig
+  }): Promise<Result<MaintenanceState>> => ipcRenderer.invoke(CHANNELS.maintenanceSave, input),
+  runMaintenance: (repositoryId?: string): Promise<Result<MaintenanceState>> =>
+    ipcRenderer.invoke(CHANNELS.maintenanceRun, repositoryId),
   dataPaths: (): Promise<Result<{ data: string; cache: string; logs: string }>> =>
     ipcRenderer.invoke(CHANNELS.dataPaths),
   logFile: (jobId: string): Promise<Result<string>> => ipcRenderer.invoke(CHANNELS.logFile, jobId),

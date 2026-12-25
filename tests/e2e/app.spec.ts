@@ -43,6 +43,17 @@ test('starts in English and creates a restic repository', async () => {
     expect(passwordFile).toBeTruthy()
     expect((await stat(join(data, passwordFile!))).mode & 0o777).toBe(0o600)
     await access(join(repository, 'config'))
+
+    await page.getByRole('button', { name: 'Health' }).click()
+    await expect(page.getByText('Restore drill', { exact: true })).toBeVisible()
+    await expect(page.getByText('Scheduled maintenance', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Run restore drill' }).click()
+    await expect(
+      page.getByText('There are no snapshots to test. Run a backup first.')
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Run now' }).click()
+    await expect(page.getByText('Maintenance completed with problems.')).toBeVisible()
+    await expect(page.getByText('Failed', { exact: true }).first()).toBeVisible()
   } finally {
     await app.close().catch(() => undefined)
     await rm(data, { recursive: true, force: true })

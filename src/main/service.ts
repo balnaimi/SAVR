@@ -10,9 +10,15 @@ import type {
   JobKind,
   JobProgressPayload,
   JobResult,
+  MaintenanceConfig,
+  MaintenanceRun,
+  MaintenanceState,
+  MaintenanceTask,
   MirrorConfig,
   RepositoryConfig,
   RepositoryStats,
+  RestoreDrillReport,
+  RetentionRunResult,
   RunDetails,
   ScheduleState,
   SelectionPreview,
@@ -28,12 +34,18 @@ import {
   loadActiveRepository,
   loadActiveRepositoryId,
   loadHistory,
+  loadMaintenance,
   loadMirror,
   loadRepositories,
   loadRepository,
   loadSettings,
   loadSets,
+  removeMaintenance,
   saveActiveRepositoryId,
+  saveMaintenanceCheck,
+  saveMaintenanceConfig as saveStoredMaintenanceConfig,
+  saveMaintenanceDrill,
+  saveMaintenanceRun,
   saveMirror,
   saveRepositories,
   saveRepository,
@@ -69,11 +81,13 @@ import {
   ResticError,
   runRestic,
   runResticJson,
+  runResticJsonLines,
   runResticToFile,
   toJobResult,
   type ResticRawResult
 } from './restic/runner'
 import { previewSelection, runSelection, validateRoots } from './filter/selection'
+import { selectDrillSample } from './restore/drill'
 import { keepReplacedFiles, measureReplacedFiles } from './restore/keep'
 import { mountManager } from './restore/mount'
 import { rulesFingerprint, ScanCache } from './filter/scanCache'
@@ -81,8 +95,10 @@ import { checkLocalOverlap } from './backup/overlap'
 import { checkSpace } from './system/disk'
 import { staleness } from './system/notify'
 import {
+  applyMaintenanceTimer,
   applyTimer,
   calendarFor,
+  maintenanceUnitName,
   removeTimer,
   schedulingAvailable,
   timerStatus,
@@ -90,6 +106,7 @@ import {
 } from './system/schedule'
 import { readImportCandidates } from './import/sources'
 import { hostName, newId, nowIso } from './util'
+import { tmpdir } from 'os'
 import {
   clearMirrorPassword,
   clearMirrorPasswordFile,
@@ -233,6 +250,8 @@ export async function deleteRepository(id: string): Promise<{ repositories: Repo
   await saveRepositories(remaining)
   await clearPassword(id)
   await clearPasswordFile(id)
+  await removeTimer(maintenanceUnitName(id)).catch(() => undefined)
+  await removeMaintenance(id).catch(() => undefined)
 
   // Sets that pointed at it fall back to the first remaining repository.
   const fallback = remaining[0]?.id ?? ''
@@ -805,7 +824,7 @@ export async function forgetSnapshots(
     })
     // forgetArgs with explicit ids: no retention policy, keep the prune.
     const args = forgetArgs(repository.location, snapshotIds)
-    const { data } = await runResticJson<ForgetGroup[]>(
+    const { data } = await runResticJsonLines<ForgetGroup>(
       { binary: resticPath(), env, logDir: getLogDir() },
       args
     )
@@ -828,7 +847,7 @@ export async function listSnapshotNodes(
 ): Promise<SnapshotNode[]> {
   const repository = await requireRepository(repositoryId)
   const { data } = await withPasswordFor(repository, (env) =>
-    runResticJson<unknown>(
+    runResticJsonLines<unknown>(
       { binary: resticPath(), env, logDir: getLogDir() },
       lsArgs(repository.location, snapshotId, path)
     )
@@ -956,12 +975,148 @@ export async function checkRepository(
         report.ok = false
         report.errors = ['cancelled']
       }
+      await saveMaintenanceCheck(repository.id, report).catch(() => undefined)
       return report
     } finally {
       await passwordFile.dispose()
     }
   } finally {
     active.delete(id)
+  }
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof ResticError) {
+    return error.detail ? `${error.code}: ${error.detail}` : error.code
+  }
+  return error instanceof Error ? error.message : String(error)
+}
+
+function failedHealthReport(subset: string | null, error: unknown): HealthReport {
+  return {
+    checkedAt: nowIso(),
+    ok: false,
+    readDataSubset: subset,
+    errors: [errorText(error)],
+    suggestion: null
+  }
+}
+
+function failedDrillReport(error: unknown): RestoreDrillReport {
+  const timestamp = nowIso()
+  return {
+    startedAt: timestamp,
+    finishedAt: timestamp,
+    ok: false,
+    snapshotId: null,
+    snapshotShortId: null,
+    snapshotTime: null,
+    files: [],
+    filesChecked: 0,
+    bytesChecked: 0,
+    errors: [errorText(error)],
+    durationMs: 0
+  }
+}
+
+/**
+ * Restore a small sample from the newest snapshot into a temporary directory and verify the
+ * restored files. This exercises the real restore path without touching the user's files.
+ */
+export async function runRestoreDrill(repositoryId?: string): Promise<RestoreDrillReport> {
+  const repository = await requireRepository(repositoryId)
+  if (!repository.initialized) throw new ResticError('repositoryNotInitialized', null, '')
+
+  const startedAt = nowIso()
+  const startedMs = Date.now()
+  const snapshots = await listSnapshots(undefined, repository.id)
+  const snapshot = snapshots[0]
+  if (!snapshot) throw new ResticError('drillNoSnapshots', null, '')
+
+  const nodes = await listSnapshotNodes(snapshot.id, undefined, repository.id)
+  const selection = selectDrillSample(nodes, snapshot.paths, {
+    seed: `${snapshot.id}:${startedAt.slice(0, 10)}`
+  })
+  if (!selection) {
+    throw new ResticError('drillNoFiles', null, snapshot.shortId)
+  }
+
+  const target = await fsp.mkdtemp(join(tmpdir(), 'savr-drill-'))
+  const id = jobId('restore')
+  const controller = new AbortController()
+  active.set(id, { controller, kind: 'restore' })
+  try {
+    const raw = await withPasswordFor(repository, (env) =>
+      runRestic({
+        jobId: id,
+        label: `restore drill ${snapshot.shortId}`,
+        args: restoreArgs({
+          location: repository.location,
+          snapshotId: `${snapshot.id}:${selection.base}`,
+          target,
+          includes: selection.files.map(
+            (file) => `/${file.path.slice(selection.base.length).replace(/^\/+/, '')}`
+          ),
+          excludes: [],
+          overwrite: 'always',
+          dryRun: false
+        }),
+        binary: resticPath(),
+        env,
+        logDir: getLogDir(),
+        kind: 'restore',
+        signal: controller.signal
+      })
+    )
+
+    const errors: string[] = []
+    if (raw.status !== 'done') {
+      errors.push(raw.status === 'cancelled' ? 'cancelled' : describeExit(raw.exitCode))
+    }
+    errors.push(...raw.errorLines.filter(Boolean))
+    errors.push(...raw.stderrLines.filter(isErrorLine))
+
+    let filesChecked = 0
+    let bytesChecked = 0
+    if (raw.status === 'done') {
+      for (const file of selection.files) {
+        const relative = file.path.slice(selection.base.length).replace(/^\/+/, '')
+        try {
+          const info = await fsp.stat(join(target, relative))
+          if (!info.isFile()) {
+            errors.push(`not a regular file after restore: ${file.path}`)
+            continue
+          }
+          if (info.size !== file.size) {
+            errors.push(`size mismatch after restore: ${file.path} (${info.size} != ${file.size})`)
+            continue
+          }
+          filesChecked++
+          bytesChecked += info.size
+        } catch {
+          errors.push(`missing after restore: ${file.path}`)
+        }
+      }
+    }
+
+    const report: RestoreDrillReport = {
+      startedAt,
+      finishedAt: nowIso(),
+      ok: raw.status === 'done' && filesChecked === selection.files.length && errors.length === 0,
+      snapshotId: snapshot.id,
+      snapshotShortId: snapshot.shortId,
+      snapshotTime: snapshot.time,
+      files: selection.files,
+      filesChecked,
+      bytesChecked,
+      errors: [...new Set(errors)].slice(0, 20),
+      durationMs: Date.now() - startedMs
+    }
+    await saveMaintenanceDrill(repository.id, report).catch(() => undefined)
+    return report
+  } finally {
+    active.delete(id)
+    await fsp.rm(target, { recursive: true, force: true }).catch(() => undefined)
   }
 }
 
@@ -987,7 +1142,7 @@ export async function applyRetention(
       })
       const args = forgetArgs(repository.location, [], set.retention, set.tags)
       if (dryRun) args.splice(args.indexOf('forget') + 1, 0, '--dry-run')
-      const { data } = await runResticJson<ForgetGroup[]>(
+      const { data } = await runResticJsonLines<ForgetGroup>(
         { binary: resticPath(), env, logDir: getLogDir() },
         args
       )
@@ -1005,6 +1160,168 @@ export async function applyRetention(
   } finally {
     active.delete(id)
   }
+}
+
+async function maintenanceTimerState(repositoryId: string): Promise<ScheduleState> {
+  const supported = await schedulingAvailable()
+  if (!supported) return { installed: false, active: false, nextRun: null, supported: false }
+  const status = await timerStatus(maintenanceUnitName(repositoryId))
+  return {
+    installed: status.installed,
+    active: status.active,
+    nextRun: status.nextRun,
+    supported: true,
+    ...(status.detail ? { detail: status.detail } : {})
+  }
+}
+
+export async function getMaintenanceState(repositoryId?: string): Promise<MaintenanceState> {
+  const repository = await requireRepository(repositoryId)
+  const [stored, timer] = await Promise.all([
+    loadMaintenance(repository.id),
+    maintenanceTimerState(repository.id)
+  ])
+  return {
+    config: stored.config,
+    timer,
+    lastRun: stored.lastRun,
+    lastCheck: stored.lastCheck,
+    lastDrill: stored.lastDrill
+  }
+}
+
+export async function updateMaintenanceConfig(
+  repositoryId: string | undefined,
+  input: Partial<MaintenanceConfig>
+): Promise<MaintenanceState> {
+  const repository = await requireRepository(repositoryId)
+  const config: MaintenanceConfig = {
+    schedule: { ...DEFAULT_SCHEDULE, ...(input.schedule ?? {}) },
+    check: input.check === true,
+    drill: input.drill === true,
+    retention: input.retention === true,
+    readDataSubset: input.check === true && input.readDataSubset === '5%' ? '5%' : null
+  }
+  const selected = [config.check, config.drill, config.retention].filter(Boolean).length
+  if (config.schedule.kind !== 'off') {
+    if (selected === 0) throw new ResticError('maintenanceTasksRequired', null, '')
+    const calendar = calendarFor(config.schedule)
+    if (!calendar.ok) throw new ResticError(calendar.error, null, '')
+    if (!(await schedulingAvailable())) throw new ResticError('scheduleUnsupported', null, '')
+  }
+
+  await saveStoredMaintenanceConfig(repository.id, config)
+  if (config.schedule.kind === 'off') {
+    await removeTimer(maintenanceUnitName(repository.id)).catch(() => undefined)
+    return getMaintenanceState(repository.id)
+  }
+
+  const calendar = calendarFor(config.schedule)
+  if (!calendar.ok) throw new ResticError(calendar.error, null, '')
+  const result = await applyMaintenanceTimer({
+    unit: maintenanceUnitName(repository.id),
+    executable: scheduleExecutable(),
+    repositoryId: repository.id,
+    calendar: calendar.value
+  })
+  if (!result.ok) {
+    throw new ResticError(result.error ?? 'scheduleEnableFailed', null, result.detail ?? '')
+  }
+  return getMaintenanceState(repository.id)
+}
+
+async function runMaintenanceTasks(
+  repository: RepositoryConfig,
+  config: MaintenanceConfig,
+  scheduled: boolean
+): Promise<MaintenanceRun> {
+  const selected = [config.check, config.drill, config.retention].filter(Boolean).length
+  if (selected === 0) throw new ResticError('maintenanceTasksRequired', null, '')
+
+  const id = newId()
+  const startedAt = nowIso()
+  let check: HealthReport | null = null
+  let drill: RestoreDrillReport | null = null
+  let retention: RetentionRunResult | null = null
+  const skipped: MaintenanceTask[] = []
+
+  if (config.check) {
+    try {
+      check = await checkRepository(config.readDataSubset, repository.id)
+    } catch (error) {
+      check = failedHealthReport(config.readDataSubset, error)
+      await saveMaintenanceCheck(repository.id, check).catch(() => undefined)
+    }
+  }
+
+  if (config.drill) {
+    try {
+      drill = await runRestoreDrill(repository.id)
+    } catch (error) {
+      drill = failedDrillReport(error)
+      await saveMaintenanceDrill(repository.id, drill).catch(() => undefined)
+    }
+  }
+
+  const priorTasksOk = (!check || check.ok) && (!drill || drill.ok)
+  if (config.retention) {
+    if (!priorTasksOk) {
+      skipped.push('retention')
+    } else {
+      const sets = await loadSets()
+      const targets: BackupSet[] = []
+      for (const set of sets) {
+        const setRepository = await repositoryForSet(set)
+        if (setRepository.id === repository.id) targets.push(set)
+      }
+      const errors: string[] = []
+      let removed = 0
+      for (const set of targets) {
+        try {
+          const result = await applyRetention(set.id, false)
+          removed += result.removed.length
+        } catch (error) {
+          errors.push(`${set.name}: ${errorText(error)}`)
+        }
+      }
+      retention = { ok: errors.length === 0, sets: targets.length, removed, errors }
+    }
+  }
+
+  const failures: string[] = []
+  if (check && !check.ok) failures.push(check.errors[0] ?? 'healthFailed')
+  if (drill && !drill.ok) failures.push(drill.errors[0] ?? 'drillFailed')
+  if (retention && !retention.ok) failures.push(retention.errors[0] ?? 'retentionFailed')
+  const ok = failures.length === 0
+
+  const run: MaintenanceRun = {
+    id,
+    repositoryId: repository.id,
+    startedAt,
+    finishedAt: nowIso(),
+    scheduled,
+    ok,
+    message: ok ? 'ok' : failures[0],
+    check,
+    drill,
+    retention,
+    skipped
+  }
+  await saveMaintenanceRun(repository.id, run)
+  return run
+}
+
+export async function runMaintenanceNow(repositoryId?: string): Promise<MaintenanceState> {
+  const repository = await requireRepository(repositoryId)
+  const stored = await loadMaintenance(repository.id)
+  await runMaintenanceTasks(repository, stored.config, false)
+  return getMaintenanceState(repository.id)
+}
+
+export async function runScheduledMaintenance(repositoryId: string): Promise<MaintenanceRun> {
+  const repository = await requireRepository(repositoryId)
+  const stored = await loadMaintenance(repository.id)
+  return runMaintenanceTasks(repository, stored.config, true)
 }
 
 // ---------------------------------------------------------------------------

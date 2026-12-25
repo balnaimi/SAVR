@@ -294,6 +294,63 @@ export async function runResticJson<T>(
   }
 }
 
+/**
+ * Parse either one JSON document or one JSON object per line.
+ *
+ * `restic ls --json` emits a snapshot record followed by node records as newline-delimited JSON,
+ * unlike most restic commands which print one JSON document. Accept both shapes so callers do
+ * not have to special-case the version of restic that is bundled.
+ */
+export function parseJsonLines<T>(text: string): T[] {
+  const trimmed = text.trim()
+  if (!trimmed) return []
+  try {
+    const parsed = JSON.parse(trimmed) as unknown
+    return (Array.isArray(parsed) ? parsed : [parsed]) as T[]
+  } catch {
+    // Not one JSON document. It may be newline-delimited JSON or several documents such as
+    // `restic forget --json --prune`, which prints the forget groups followed by a prune summary.
+  }
+  const documents: T[] = []
+  for (const line of trimmed.split(/\r?\n/)) {
+    const value = line.trim()
+    if (!value) continue
+    const parsed = JSON.parse(value) as unknown
+    if (Array.isArray(parsed)) documents.push(...(parsed as T[]))
+    else documents.push(parsed as T)
+  }
+  return documents
+}
+
+/** Like runResticJson, but for restic's newline-delimited JSON commands such as `ls`. */
+export async function runResticJsonLines<T>(
+  deps: ResticRunnerDeps,
+  args: string[],
+  options: { signal?: AbortSignal; tolerateExitCodes?: number[] } = {}
+): Promise<{ data: T[]; raw: ResticRawResult }> {
+  const raw = await runRestic({
+    jobId: `cmd-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    label: args[0] ?? 'restic',
+    args,
+    binary: deps.binary,
+    env: deps.env,
+    logDir: deps.logDir,
+    signal: options.signal
+  })
+  const tolerated = options.tolerateExitCodes ?? [0]
+  if (raw.exitCode === null || (!tolerated.includes(raw.exitCode) && raw.exitCode !== 0)) {
+    const detail = [...raw.errorLines, ...raw.stderrLines].slice(-6).join('; ')
+    throw new ResticError(describeExit(raw.exitCode), raw.exitCode, detail, raw.stderrLines)
+  }
+
+  const text = raw.stdout.trim()
+  try {
+    return { data: parseJsonLines<T>(text), raw }
+  } catch {
+    throw new ResticError('unexpectedOutput', raw.exitCode, text.slice(0, 400), raw.stderrLines)
+  }
+}
+
 export interface ResticToFileOptions {
   binary: string
   env: NodeJS.ProcessEnv

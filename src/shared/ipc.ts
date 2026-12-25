@@ -66,6 +66,10 @@ export const CHANNELS = {
   browsePickTarget: 'browse:pickTarget',
   retentionApply: 'retention:apply',
   healthCheck: 'health:check',
+  drillRun: 'drill:run',
+  maintenanceState: 'maintenance:state',
+  maintenanceSave: 'maintenance:save',
+  maintenanceRun: 'maintenance:run',
   dataPaths: 'app:dataPaths',
   logFile: 'app:logFile',
   // events (main -> renderer)

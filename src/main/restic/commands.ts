@@ -7,6 +7,9 @@ import type {
   SnapshotNode
 } from '../../shared/types'
 
+/** Wait briefly for another restic operation on the same repository to release its lock. */
+export const LOCK_RETRY = '30s'
+
 // ---------------------------------------------------------------------------
 // Repository
 // ---------------------------------------------------------------------------
@@ -30,7 +33,7 @@ export function statsArgs(location: string): string[] {
 }
 
 export function checkArgs(location: string, readDataSubset?: string | null): string[] {
-  const args = ['-r', location, '--json', 'check']
+  const args = ['-r', location, '--json', '--retry-lock', LOCK_RETRY, 'check']
   if (readDataSubset) args.push('--read-data-subset', readDataSubset)
   return args
 }
@@ -48,7 +51,7 @@ export function forgetArgs(
   setTags?: string[],
   dryRun = false
 ): string[] {
-  const args = ['-r', location, '--json', 'forget']
+  const args = ['-r', location, '--json', '--retry-lock', LOCK_RETRY, 'forget']
   if (dryRun) args.push('--dry-run')
   if (snapshotIds.length === 0 && retention) {
     if (retention.keepLast > 0) args.push('--keep-last', String(retention.keepLast))
@@ -130,6 +133,8 @@ export function restoreArgs(input: RestoreArgsInput): string[] {
     '-r',
     input.location,
     '--json',
+    '--retry-lock',
+    LOCK_RETRY,
     'restore',
     input.snapshotId,
     '--target',

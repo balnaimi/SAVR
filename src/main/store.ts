@@ -3,12 +3,16 @@ import path from 'path'
 import type {
   BackupSet,
   GeneralSettings,
+  HealthReport,
   HistoryEntry,
+  MaintenanceConfig,
+  MaintenanceRun,
   MirrorConfig,
   RepositoryConfig,
+  RestoreDrillReport,
   Settings
 } from '../shared/types'
-import { DEFAULT_SCHEDULE } from '../shared/types'
+import { DEFAULT_MAINTENANCE_CONFIG, DEFAULT_SCHEDULE } from '../shared/types'
 import { getDataDir } from './paths'
 
 export interface StoredSettings extends Settings {
@@ -220,4 +224,117 @@ export async function appendHistory(entry: HistoryEntry, limit: number): Promise
 
 export async function clearHistory(): Promise<void> {
   await writeJson('history.json', [])
+}
+
+// ---------------------------------------------------------------------------
+// Repository maintenance
+// ---------------------------------------------------------------------------
+
+export interface StoredMaintenance {
+  config: MaintenanceConfig
+  lastRun: MaintenanceRun | null
+  lastCheck: HealthReport | null
+  lastDrill: RestoreDrillReport | null
+}
+
+type MaintenanceMap = Record<string, Partial<StoredMaintenance>>
+
+let maintenanceQueue: Promise<void> = Promise.resolve()
+
+function normalizeMaintenance(raw: Partial<StoredMaintenance> | undefined): StoredMaintenance {
+  const storedConfig = raw?.config
+  const config: MaintenanceConfig = {
+    schedule: {
+      ...DEFAULT_MAINTENANCE_CONFIG.schedule,
+      ...(storedConfig?.schedule && typeof storedConfig.schedule === 'object'
+        ? storedConfig.schedule
+        : {})
+    },
+    check: storedConfig?.check !== false,
+    drill: storedConfig?.drill !== false,
+    retention: storedConfig?.retention === true,
+    readDataSubset:
+      typeof storedConfig?.readDataSubset === 'string' && storedConfig.readDataSubset
+        ? storedConfig.readDataSubset
+        : null
+  }
+  return {
+    config,
+    lastRun: raw?.lastRun ?? null,
+    lastCheck: raw?.lastCheck ?? null,
+    lastDrill: raw?.lastDrill ?? null
+  }
+}
+
+async function readMaintenanceMap(): Promise<MaintenanceMap> {
+  const value = await readJson<MaintenanceMap>('maintenance.json', {})
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+}
+
+async function updateMaintenance(
+  repositoryId: string,
+  update: (current: StoredMaintenance) => StoredMaintenance
+): Promise<StoredMaintenance> {
+  const operation = maintenanceQueue.then(async () => {
+    const map = await readMaintenanceMap()
+    const next = update(normalizeMaintenance(map[repositoryId]))
+    map[repositoryId] = next
+    await writeJson('maintenance.json', map)
+    return next
+  })
+  maintenanceQueue = operation.then(
+    () => undefined,
+    () => undefined
+  )
+  return operation
+}
+
+export async function loadMaintenance(repositoryId: string): Promise<StoredMaintenance> {
+  const map = await readMaintenanceMap()
+  return normalizeMaintenance(map[repositoryId])
+}
+
+export async function saveMaintenanceConfig(
+  repositoryId: string,
+  config: MaintenanceConfig
+): Promise<StoredMaintenance> {
+  return updateMaintenance(repositoryId, (current) => ({
+    ...current,
+    config: normalizeMaintenance({ config }).config
+  }))
+}
+
+export async function saveMaintenanceCheck(
+  repositoryId: string,
+  report: HealthReport
+): Promise<StoredMaintenance> {
+  return updateMaintenance(repositoryId, (current) => ({ ...current, lastCheck: report }))
+}
+
+export async function saveMaintenanceDrill(
+  repositoryId: string,
+  report: RestoreDrillReport
+): Promise<StoredMaintenance> {
+  return updateMaintenance(repositoryId, (current) => ({ ...current, lastDrill: report }))
+}
+
+export async function saveMaintenanceRun(
+  repositoryId: string,
+  run: MaintenanceRun
+): Promise<StoredMaintenance> {
+  return updateMaintenance(repositoryId, (current) => ({ ...current, lastRun: run }))
+}
+
+export async function removeMaintenance(repositoryId: string): Promise<void> {
+  const operation = maintenanceQueue.then(async () => {
+    const map = await readMaintenanceMap()
+    if (!(repositoryId in map)) return
+    delete map[repositoryId]
+    await writeJson('maintenance.json', map)
+  })
+  maintenanceQueue = operation.then(
+    () => undefined,
+    () => undefined
+  )
+  await operation
 }

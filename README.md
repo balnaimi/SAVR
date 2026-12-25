@@ -13,8 +13,8 @@
 
 SAVR is a **Linux desktop application**, not a browser application. It wraps the restic backup
 engine in a focused Electron interface for repositories, backup sets, snapshots, verification,
-restore, browsing, retention, and scheduled runs. The interface defaults to English and can be
-switched to Arabic from the sidebar.
+restore drills, scheduled maintenance, browsing, retention, and scheduled runs. The interface
+defaults to English and can be switched to Arabic from the sidebar.
 
 This repository also contains the static product website in [`site/`](site/). GitHub Pages serves
 only that landing, download, and guide site; it does not create or store backups.
@@ -35,10 +35,12 @@ only that landing, download, and guide site; it does not create or store backups
   - cancellation;
   - run logs with per-file errors;
   - a twelve-week activity view and per-set health status.
-- **Verification**:
+- **Verification and restore drills**:
   - repository checks, optionally with a sampled full-data pass;
   - last-check status and readable errors;
-  - retention previews and pruning on the Health page.
+  - retention previews and pruning on the Health page;
+  - a restore drill that restores a small sample from the newest snapshot into a temporary folder
+    and verifies the files, with the last result kept per repository.
 - **Restore with recoverable conflicts**:
   - restore a whole snapshot or selected files;
   - preview overwrite policy and destination space;
@@ -50,6 +52,11 @@ only that landing, download, and guide site; it does not create or store backups
   - systemd user timers per backup set;
   - headless `savr --run-set <id>` execution while the window is closed;
   - desktop notifications for scheduled outcomes.
+- **Scheduled maintenance**:
+  - per-repository systemd user timers for repository checks, restore drills, and optional
+    retention pruning;
+  - headless `savr --maintenance <repository-id>` runs;
+  - retention is skipped if the check or restore drill fails.
 - **Migrations**:
   - several repositories with a switcher in the sidebar;
   - mirror copies to a second repository;
@@ -88,7 +95,8 @@ mounting requires FUSE.
    create a new repository or open an existing restic repository.
 2. **Create a backup set.** Choose folders and file types, then preview the selection.
 3. **Back it up.** Run the set immediately or schedule it with a systemd timer.
-4. **Verify it.** Use the Health page to check the repository and review any problems.
+4. **Verify it.** Use the Health page to check the repository, run a restore drill, and decide whether
+   scheduled maintenance should also apply retention.
 5. **Restore it.** Open a snapshot, browse its files, and restore what you need or mount the
    repository read-only.
 
@@ -111,6 +119,7 @@ repositories.
 - The repository password stays local. SAVR can save it in the system keyring, and also writes a
   private `0600` file for scheduled runs that start without an unlocked keyring. If no keyring is
   available, SAVR can store the password in that private file with the user's explicit choice.
+  Scheduled maintenance runs use the same stored password.
 - The Electron renderer runs with `contextIsolation` and `sandbox` enabled, without Node
   integration. All restic and filesystem access goes through a typed, validated IPC surface in the
   main process.
@@ -168,7 +177,8 @@ xvfb-run -a npm run test:e2e
 The test suite covers selection rules, content detection, restic argument construction, parsing,
 restore safety, scheduling/CLI behavior, IPC wiring, locale parity, website behavior, Arabic
 localization isolation, and release metadata. The restic integration suite creates a real
-repository and verifies that backups contain exactly the selected files and deduplicate correctly.
+repository and verifies that backups contain exactly the selected files, deduplicate correctly, and
+that scheduled checks, restore drills, and retention pruning work.
 
 ## Architecture
 

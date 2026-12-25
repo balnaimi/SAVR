@@ -359,9 +359,11 @@ export default function App() {
         )}
         {page === 'health' && (
           <HealthPage
+            repositoryId={state.activeRepositoryId}
             sets={sets}
             language={state.settings.language}
             notify={notify}
+            describe={describe}
             onRetentionChanged={loadRepositoryData}
             progress={progress}
             progressSetName={progressSetName}

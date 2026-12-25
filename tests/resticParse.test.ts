@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseResticLine, type ParsedResticLine } from '../src/main/restic/runner'
+import { parseJsonLines, parseResticLine, type ParsedResticLine } from '../src/main/restic/runner'
 
 function parse(line: string): ParsedResticLine {
   const result = parseResticLine(line)
@@ -95,5 +95,29 @@ describe('parseResticLine', () => {
     )
     expect(result.kind).toBe('other')
     expect(result.snapshotId).toBe('deadbeef')
+  })
+})
+
+describe('parseJsonLines', () => {
+  it('parses restic ls output that has one JSON object per line', () => {
+    const text = [
+      '{"time":"2026-01-01T00:00:00Z","paths":["/data"]}',
+      '{"name":"a.txt","type":"file","path":"/data/a.txt","size":3}',
+      '{"name":"b.txt","type":"file","path":"/data/b.txt","size":4}'
+    ].join('\n')
+    expect(parseJsonLines(text)).toHaveLength(3)
+    expect(parseJsonLines(text)[1]).toMatchObject({ name: 'a.txt', type: 'file' })
+  })
+
+  it('accepts a normal JSON array and empty output', () => {
+    expect(parseJsonLines('[{"id":"a"},{"id":"b"}]')).toHaveLength(2)
+    expect(parseJsonLines('  ')).toEqual([])
+  })
+
+  it('combines an array document with a following summary document', () => {
+    const text = '[{"remove":[{"id":"a"}]}]\n{"message_type":"summary","remove":1}'
+    const parsed = parseJsonLines(text)
+    expect(parsed).toHaveLength(2)
+    expect(parsed[1]).toMatchObject({ message_type: 'summary', remove: 1 })
   })
 })

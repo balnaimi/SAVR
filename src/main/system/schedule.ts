@@ -8,15 +8,23 @@ import type { ScheduleSpec } from '../../shared/types'
 const execFileAsync = promisify(execFile)
 
 export const UNIT_PREFIX = 'savr-backup'
+export const MAINTENANCE_UNIT_PREFIX = 'savr-maintenance'
 /** systemd timer files live in the user unit directory. */
 export function unitDirectory(): string {
   return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'systemd', 'user')
 }
 
 export function unitName(setId: string): string {
+  return `${UNIT_PREFIX}-${safeUnitId(setId)}`
+}
+
+export function maintenanceUnitName(repositoryId: string): string {
+  return `${MAINTENANCE_UNIT_PREFIX}-${safeUnitId(repositoryId)}`
+}
+
+function safeUnitId(value: string): string {
   // systemd unit names must avoid characters it treats specially.
-  const safe = setId.replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 40)
-  return `${UNIT_PREFIX}-${safe}`
+  return value.replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 40)
 }
 
 /** `OnCalendar=` value for a schedule, or a validation error. */
@@ -55,27 +63,30 @@ export interface TimerFiles {
 }
 
 /**
- * Build the unit pair for one backup set.
+ * Build the unit pair for one scheduled headless run.
  *
  * `Persistent=true` gives the catch-up behaviour: a run missed while the machine was off is
  * started as soon as the timer can run again.
  */
-export function timerFiles(input: {
+interface TimerFileInput {
   unit: string
-  executable: string
-  setId: string
+  execLine: string
   calendar: string
+  serviceDescription: string
+  timerDescription: string
   workingDirectory?: string
-}): TimerFiles {
-  const { unit, executable, setId, calendar, workingDirectory } = input
+}
+
+function buildTimerFiles(input: TimerFileInput): TimerFiles {
+  const { unit, calendar, workingDirectory } = input
   const service = [
     '[Unit]',
-    `Description=SAVR backup (${setId})`,
+    `Description=${input.serviceDescription}`,
     'After=network-online.target',
     '',
     '[Service]',
     'Type=oneshot',
-    `ExecStart=${quote(executable)} --run-set ${quote(setId)}`,
+    `ExecStart=${input.execLine}`,
     workingDirectory ? `WorkingDirectory=${workingDirectory}` : '',
     // A long first backup must not be killed by the default start timeout.
     'TimeoutStartSec=infinity',
@@ -91,7 +102,7 @@ export function timerFiles(input: {
 
   const timer = [
     '[Unit]',
-    `Description=SAVR backup schedule (${setId})`,
+    `Description=${input.timerDescription}`,
     '',
     '[Timer]',
     `OnCalendar=${calendar}`,
@@ -107,6 +118,40 @@ export function timerFiles(input: {
   return { service, timer }
 }
 
+export function timerFiles(input: {
+  unit: string
+  executable: string
+  setId: string
+  calendar: string
+  workingDirectory?: string
+}): TimerFiles {
+  return buildTimerFiles({
+    unit: input.unit,
+    execLine: `${quote(input.executable)} --run-set ${quote(input.setId)}`,
+    calendar: input.calendar,
+    serviceDescription: `SAVR backup (${input.setId})`,
+    timerDescription: `SAVR backup schedule (${input.setId})`,
+    ...(input.workingDirectory ? { workingDirectory: input.workingDirectory } : {})
+  })
+}
+
+export function maintenanceTimerFiles(input: {
+  unit: string
+  executable: string
+  repositoryId: string
+  calendar: string
+  workingDirectory?: string
+}): TimerFiles {
+  return buildTimerFiles({
+    unit: input.unit,
+    execLine: `${quote(input.executable)} --maintenance ${quote(input.repositoryId)}`,
+    calendar: input.calendar,
+    serviceDescription: `SAVR maintenance (${input.repositoryId})`,
+    timerDescription: `SAVR maintenance schedule (${input.repositoryId})`,
+    ...(input.workingDirectory ? { workingDirectory: input.workingDirectory } : {})
+  })
+}
+
 export interface ApplyResult {
   ok: boolean
   /** error code when ok is false */
@@ -118,20 +163,13 @@ export interface ApplyResult {
 }
 
 /** Write both units and ask systemd to pick them up. */
-export async function applyTimer(input: {
-  unit: string
-  executable: string
-  setId: string
-  calendar: string
-  workingDirectory?: string
-}): Promise<ApplyResult> {
+async function writeTimerFiles(unit: string, files: TimerFiles): Promise<ApplyResult> {
   const directory = unitDirectory()
-  const files = timerFiles(input)
 
   try {
     await fs.mkdir(directory, { recursive: true })
-    await fs.writeFile(join(directory, `${input.unit}.service`), files.service, 'utf8')
-    await fs.writeFile(join(directory, `${input.unit}.timer`), files.timer, 'utf8')
+    await fs.writeFile(join(directory, `${unit}.service`), files.service, 'utf8')
+    await fs.writeFile(join(directory, `${unit}.timer`), files.timer, 'utf8')
   } catch (error) {
     return {
       ok: false,
@@ -143,18 +181,38 @@ export async function applyTimer(input: {
 
   try {
     await systemctl(['daemon-reload'])
-    await systemctl(['enable', '--now', `${input.unit}.timer`])
-    return { ok: true, enabled: true, unit: input.unit }
+    await systemctl(['enable', '--now', `${unit}.timer`])
+    return { ok: true, enabled: true, unit }
   } catch (error) {
     // The files are on disk, but systemd did not accept them; report it instead of pretending.
     return {
       ok: false,
       error: 'scheduleEnableFailed',
       enabled: false,
-      unit: input.unit,
+      unit,
       detail: error instanceof Error ? error.message : String(error)
     }
   }
+}
+
+export async function applyTimer(input: {
+  unit: string
+  executable: string
+  setId: string
+  calendar: string
+  workingDirectory?: string
+}): Promise<ApplyResult> {
+  return writeTimerFiles(input.unit, timerFiles(input))
+}
+
+export async function applyMaintenanceTimer(input: {
+  unit: string
+  executable: string
+  repositoryId: string
+  calendar: string
+  workingDirectory?: string
+}): Promise<ApplyResult> {
+  return writeTimerFiles(input.unit, maintenanceTimerFiles(input))
 }
 
 export async function removeTimer(unit: string): Promise<ApplyResult> {

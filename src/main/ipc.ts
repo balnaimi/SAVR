@@ -1,5 +1,12 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
-import type { BackupSet, FilterRules, JobResult, Language, RepositoryConfig } from '../shared/types'
+import type {
+  BackupSet,
+  FilterRules,
+  JobResult,
+  Language,
+  MaintenanceConfig,
+  RepositoryConfig
+} from '../shared/types'
 import {
   DEFAULT_SETTINGS,
   loadHistory,
@@ -260,6 +267,16 @@ function registerIpc(): void {
   handle('health:check', (input: { subset: string | null; repositoryId?: string } | null) =>
     service.checkRepository(input?.subset ?? null, input?.repositoryId)
   )
+
+  handle('drill:run', (repositoryId?: string) => service.runRestoreDrill(repositoryId))
+
+  handle('maintenance:state', (repositoryId?: string) => service.getMaintenanceState(repositoryId))
+
+  handle('maintenance:save', (input: { repositoryId?: string; config: MaintenanceConfig }) =>
+    service.updateMaintenanceConfig(input.repositoryId, input.config)
+  )
+
+  handle('maintenance:run', (repositoryId?: string) => service.runMaintenanceNow(repositoryId))
 
   handle('app:dataPaths', () => service.dataPaths())
 

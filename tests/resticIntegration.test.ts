@@ -4,14 +4,34 @@ import { existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { promisify } from 'util'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { manifestPathFor, runSelection, writeManifest } from '../src/main/filter/selection'
 import { setDataDir } from '../src/main/paths'
 import { walkRoots } from '../src/main/filter/walk'
 import { backupArgs, lsArgs, setTag } from '../src/main/restic/commands'
 import { runRestic } from '../src/main/restic/runner'
+import { runScheduledMaintenance } from '../src/main/service'
+import { savePasswordFile } from '../src/main/security/keyring'
+import {
+  loadMaintenance,
+  saveMaintenanceConfig,
+  saveRepositories,
+  saveSets
+} from '../src/main/store'
 import { DEFAULT_RETENTION, DEFAULT_RULES } from '../src/shared/types'
-import type { BackupSet, FilterRules } from '../src/shared/types'
+import type { BackupSet, FilterRules, RepositoryConfig } from '../src/shared/types'
+
+vi.mock('electron', () => ({
+  app: {
+    isPackaged: false,
+    getAppPath: () => process.cwd(),
+    getVersion: () => 'test',
+    getName: () => 'SAVR'
+  },
+  safeStorage: {
+    isEncryptionAvailable: () => false
+  }
+}))
 
 const execFileAsync = promisify(execFile)
 const BINARY = join(process.cwd(), 'vendor', 'restic')
@@ -240,4 +260,57 @@ describe.runIf(enabled)('restic integration', () => {
     // Only snapshot/tree metadata is written; the 120 KB of file data is fully deduplicated.
     expect(summary.data_added).toBeLessThan(20_000)
   }, 60_000)
+
+  it('runs a scheduled repository check, restore drill, and retention', async () => {
+    const id = 'it-maintenance'
+    const repository: RepositoryConfig = {
+      id,
+      name: 'Integration maintenance',
+      kind: 'local',
+      location: repo,
+      initialized: true,
+      hasPassword: true
+    }
+    await saveRepositories([repository])
+    await savePasswordFile(PASSWORD, id)
+    const maintenanceSet: BackupSet = {
+      id: 'it',
+      name: 'IT',
+      repoId: id,
+      roots: [data],
+      rules: rules({ mode: 'categories', categories: ['images'], excludeHidden: true }),
+      tags: [setTag('it')],
+      groupBy: 'host,tags',
+      compression: '',
+      retention: { ...DEFAULT_RETENTION, keepLast: 1, keepDaily: 0, keepWeekly: 0, keepMonthly: 0 },
+      schedule: { kind: 'off' },
+      createdAt: new Date().toISOString(),
+      lastRunAt: null,
+      lastSnapshotId: null
+    }
+    await saveSets([maintenanceSet])
+    await saveMaintenanceConfig(id, {
+      schedule: { kind: 'off' },
+      check: true,
+      drill: true,
+      retention: true,
+      readDataSubset: null
+    })
+
+    const run = await runScheduledMaintenance(id)
+    expect(run.ok).toBe(true)
+    expect(run.scheduled).toBe(true)
+    expect(run.check?.ok).toBe(true)
+    expect(run.drill?.ok).toBe(true)
+    expect(run.drill?.filesChecked).toBeGreaterThan(0)
+    expect(run.drill?.snapshotShortId).toBeTruthy()
+    expect(run.retention?.ok).toBe(true)
+    expect(run.retention?.sets).toBe(1)
+    expect(run.retention?.removed).toBeGreaterThan(0)
+
+    const stored = await loadMaintenance(id)
+    expect(stored.lastRun?.id).toBe(run.id)
+    expect(stored.lastCheck?.ok).toBe(true)
+    expect(stored.lastDrill?.ok).toBe(true)
+  }, 120_000)
 })

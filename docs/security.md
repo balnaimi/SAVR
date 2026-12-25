@@ -50,6 +50,9 @@ SAVR stores passwords only when the user chooses to remember them:
 If no system keyring is available, SAVR can use the private fallback file as the user's explicit
 choice. The setup and settings screens label this option.
 
+Scheduled backup and maintenance timers use the same stored password path. A maintenance timer can
+run a repository check, a restore drill, and optionally pruning while no window is open.
+
 Passwords are not stored in repository metadata, backup sets, settings, history, logs, or the
 website. A password can still exist in process memory and in the input state of a form while it is
 being edited.
@@ -111,7 +114,10 @@ account as part of the trust boundary.
 - Verification detects corruption, missing data, and broken references that restic can inspect; it
   cannot reconstruct lost data.
 - A successful check is a point-in-time result. Keep a second copy of important repositories and
-  test a restore periodically.
+  run a restore drill periodically.
+- Restore drills write only to a temporary folder and do not touch the user's files.
+- Scheduled maintenance can apply retention and prune snapshots. Review each set's retention policy
+  before enabling pruning; pruning is skipped when the scheduled check or restore drill fails.
 
 ## Known limitations
 

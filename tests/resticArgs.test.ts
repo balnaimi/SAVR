@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   backupArgs,
   checkArgs,
+  LOCK_RETRY,
   dumpArgs,
   forgetArgs,
   initArgs,
@@ -127,6 +128,8 @@ describe('restoreArgs', () => {
       '-r',
       '/repo',
       '--json',
+      '--retry-lock',
+      LOCK_RETRY,
       'restore',
       'deadbeef',
       '--target',
@@ -182,6 +185,8 @@ describe('other command arguments', () => {
       '-r',
       '/repo',
       '--json',
+      '--retry-lock',
+      LOCK_RETRY,
       'check',
       '--read-data-subset',
       '5%'
@@ -204,6 +209,7 @@ describe('forgetArgs', () => {
     expect(args).toContain('--keep-daily')
     expect(args).toContain('--keep-monthly')
     expect(args).toContain('--prune')
+    expect(args).toContain('--retry-lock')
     expect(args.filter((value) => value === '--tag')).toHaveLength(1)
   })
 

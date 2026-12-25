@@ -1517,6 +1517,19 @@ tbody tr:hover {
   flex-wrap: wrap;
 }
 
+.schedule-row input {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  outline: none;
+}
+
+.schedule-row input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand);
+}
+
 .schedule-status {
   display: flex;
   flex-wrap: wrap;

@@ -18,6 +18,13 @@ hosted service.
 - English-first interface, isolated Arabic translation, light/dark themes, and an SAVR website with
   a download section and guide.
 
+## Shipped in 2.1.0
+
+- Restore drills from the newest snapshot, with persisted results and readable problem details.
+- Per-repository scheduled maintenance for checks, restore drills, and optional retention pruning.
+- Headless `--maintenance` runs, timer status, last-run details, and remembered check/drill results.
+- Snapshot listing and retention-prune handling for restic 0.20.0's JSON output shapes.
+
 ## Next
 
 ### 1. Tray and background presence
@@ -46,18 +53,11 @@ for:
 The UI should keep credentials out of repository configuration files and explain which fields are
 stored in the local app configuration.
 
-### 3. Scheduled maintenance and clearer health
+### 3. Mirror schedules and maintenance summaries
 
-Scheduling currently covers backup sets. Add schedule choices for:
-
-- repository checks;
-- retention and pruning;
-- mirror copies;
-- a weekly summary of last successful backups and failures.
-
-The Health page should also show when the last check or prune ran and what the next planned
-maintenance operation is. This follows the maintenance-oriented design of restic wrappers such as
-Backrest.
+Repository checks, restore drills, and retention pruning now have their own per-repository schedule.
+Still planned: scheduling mirror copies and a periodic summary of last successful backups and
+failures.
 
 ### 4. In-app update download and verification
 

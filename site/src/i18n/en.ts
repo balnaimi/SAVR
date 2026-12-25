@@ -41,7 +41,7 @@ const en = {
     titleEmphasis: 'prove',
     titleEnd: 'they work.',
     subtitle:
-      'Encrypt your folders with restic, verify the data later, and restore what matters. SAVR is a private desktop app for Linux.',
+      'Encrypt your folders with restic, verify the data, and rehearse a restore before you need it. SAVR is a private desktop app for Linux.',
     download: 'Download for Linux',
     readGuide: 'Read the guide',
     trustPrivate: 'No account',
@@ -49,7 +49,7 @@ const en = {
     trustOffline: 'Local backups need no network',
     screenshotAria: 'SAVR desktop application showing the backup home screen',
     chipEngine: 'restic engine',
-    chipSchedule: 'Scheduled backups',
+    chipSchedule: 'Scheduled maintenance',
     promiseEyebrow: 'STORE. VERIFY. RESTORE.',
     promiseTitle: 'One app. Three promises.',
     promiseSubtitle:
@@ -57,9 +57,9 @@ const en = {
     storeTitle: 'Store what changed',
     storeBody:
       'Pick folders or file types. restic deduplicates unchanged data and compresses the rest, so every snapshot stays small.',
-    verifyTitle: 'Verify what you stored',
+    verifyTitle: 'Check it. Rehearse it.',
     verifyBody:
-      'Run repository checks, read the results, and see the run that produced each snapshot in the activity log.',
+      'Run repository checks on demand or on a schedule, then let a restore drill prove that a sample of your newest snapshot comes back intact.',
     restoreTitle: 'Restore what you need',
     restoreBody:
       'Browse snapshots, restore selected files, or mount the repository read-only. Files replaced by a restore are set aside, not lost.',
@@ -72,9 +72,9 @@ const en = {
     featureDedupeTitle: 'Deduplication that survives edits',
     featureDedupeBody:
       'Unchanged data is stored once across snapshots. Optional compression runs after deduplication, so it never affects what can be saved.',
-    featureVerifyTitle: 'Verification with answers',
+    featureVerifyTitle: 'Verification that rehearses restores',
     featureVerifyBody:
-      'Check the repository, including a sampled full-data check, and read the details when something is wrong.',
+      'Schedule checks and restore drills per repository, with readable results and an optional sampled full-data check.',
     featureRestoreTitle: 'Restore without friction',
     featureRestoreBody:
       'Restore a whole snapshot or a selection, preview replaced files, and inspect the repository in a read-only mount.',
@@ -83,7 +83,7 @@ const en = {
       'Use a local folder, SFTP, or REST. Keep several repositories and mirror a backup set to a second location.',
     featureScheduleTitle: 'Runs even when SAVR is closed',
     featureScheduleBody:
-      'Per-set systemd user timers run SAVR headlessly, catch up missed runs, and report desktop notifications.',
+      'Per-set backup timers and per-repository maintenance timers run SAVR headlessly, catch up missed runs, and report desktop notifications.',
     privacyEyebrow: 'PRIVACY BY DESIGN',
     privacyTitle: 'The keys never leave your machine.',
     privacyBody:
@@ -98,13 +98,13 @@ const en = {
     priorLink: 'Explore the source',
     showcaseEyebrow: 'INSIDE SAVR',
     showcaseTitle: 'Backups, clearly laid out',
-    showcaseBody: 'Home, backup sets, snapshots, and history live in one focused window.',
+    showcaseBody: 'Home, backup sets, snapshots, health, and history live in one focused window.',
     showcaseSnapshotsTitle: 'Snapshots in time',
     showcaseSnapshotsCaption:
       'Browse each snapshot, restore a selection, or inspect the repository without writing anything.',
-    showcaseHealthTitle: 'Health and retention',
+    showcaseHealthTitle: 'Health and maintenance',
     showcaseHealthCaption:
-      'Run repository checks, inspect the results, and see retention previews for every backup set.',
+      'Run repository checks and restore drills, schedule maintenance, and see retention previews for every backup set.',
     downloadEyebrow: 'DOWNLOAD',
     downloadTitle: 'Take SAVR for a spin',
     downloadBody:
@@ -132,7 +132,7 @@ const en = {
       'Pick folders, file types, and exclusions. Preview the selection, then run it now or let a systemd timer run it for you.',
     restoreTitle: 'Store, verify, restore',
     restoreBody:
-      'Snapshots appear after the first run. Check the repository from Health, browse a snapshot, and restore only what you need.',
+      'Snapshots appear after the first run. Check the repository from Health, run a restore drill, browse a snapshot, and restore only what you need.',
     sectionsTitle: 'What SAVR can do',
     installTitle: 'Install the AppImage',
     installBody:
@@ -148,17 +148,17 @@ const en = {
       'The Browse page can read a snapshot inside SAVR or mount the repository read-only through FUSE. The built-in browser can export files and folders without restoring them.',
     schedulesTitle: 'Scheduling and headless runs',
     schedulesBody:
-      'Each backup set can have a systemd user timer. The timer runs SAVR with --run-set, so it works while the window is closed and catches up missed runs.',
-    retentionTitle: 'Health and retention',
+      'Each backup set can have a systemd user timer, and each repository can schedule checks, restore drills, and optional pruning. Timers run SAVR with --run-set or --maintenance, so they work while the window is closed and catch up missed runs.',
+    retentionTitle: 'Health, drills, and retention',
     retentionBody:
-      'Repository checks, retention previews, and pruning live on the Health page. Retention keeps the last, daily, weekly, and monthly snapshots you choose.',
+      'Repository checks, restore drills, maintenance schedules, retention previews, and pruning live on the Health page. Retention keeps the last, daily, weekly, and monthly snapshots you choose.',
     securityTitle: 'Security and recovery',
     securityPassword:
       'The repository password is the only key. SAVR can remember it in the system keyring or in a private 0600 file for scheduled runs. There is no recovery key.',
     securityEncryption:
       'restic encrypts snapshot contents, file names, and repository metadata. The encryption key never leaves restic running on your machine.',
     securityLimits:
-      'Keep a second copy of important repositories and test a restore. A damaged repository or a forgotten password can make snapshots unrecoverable.',
+      'Keep a second copy of important repositories and run a restore drill regularly. A damaged repository or a forgotten password can make snapshots unrecoverable.',
     legacyTitle: 'Already using restic?',
     legacyBody:
       'SAVR stores snapshots in standard restic repositories. Add an existing repository with Use an existing repository and enter its password. Snapshot data stays compatible, but SAVR starts with its own app settings and schedules.',

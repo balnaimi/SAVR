@@ -92,6 +92,10 @@ describe('IPC argument passing', () => {
     expect(invokeHandlers.has('settings:setLanguage')).toBe(true)
     expect(invokeHandlers.has('settings:setGeneral')).toBe(true)
     expect(invokeHandlers.has('clipboard:write')).toBe(true)
+    expect(invokeHandlers.has('drill:run')).toBe(true)
+    expect(invokeHandlers.has('maintenance:state')).toBe(true)
+    expect(invokeHandlers.has('maintenance:save')).toBe(true)
+    expect(invokeHandlers.has('maintenance:run')).toBe(true)
     expect(invokeHandlers.size).toBeGreaterThan(30)
   })
 
@@ -141,6 +145,13 @@ describe('IPC argument passing', () => {
     await registerIpc()
     // No repository is configured in this data directory.
     const result = await call<{ ok: boolean; error?: string }>('repo:stats')
+    expect(result.ok).toBe(false)
+    expect(result.error).toBe('repositoryNotConfigured')
+  })
+
+  it('returns a maintenance state failure when no repository exists', async () => {
+    await registerIpc()
+    const result = await call<{ ok: boolean; error?: string }>('maintenance:state')
     expect(result.ok).toBe(false)
     expect(result.error).toBe('repositoryNotConfigured')
   })

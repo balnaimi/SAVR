@@ -1,12 +1,13 @@
 import { Notification } from 'electron'
 import { setTimeout as delay } from 'timers/promises'
-import { loadSets } from './store'
-import { runScheduledSet } from './service'
-import { loadSettings } from './store'
+import { loadRepositories, loadSettings, loadSets } from './store'
+import { runScheduledMaintenance, runScheduledSet } from './service'
 
 export interface CliArgs {
   /** run this backup set once and exit */
   runSet: string | null
+  /** run repository maintenance once and exit */
+  maintenance: string | null
   /** keep the process alive after a scheduled run so the notification is visible */
   quiet: boolean
 }
@@ -14,11 +15,13 @@ export interface CliArgs {
 /**
  * Parse the small command line the scheduler uses.
  *
- * A timer cannot click a button, so `--run-set <id>` performs one backup without opening a
- * window. Everything else is ignored, which keeps the GUI behaviour untouched.
+ * A timer cannot click a button, so `--run-set <id>` performs one backup and
+ * `--maintenance <repository-id>` performs one maintenance plan without opening a window.
+ * Everything else is ignored, which keeps the GUI behaviour untouched.
  */
 export function parseCliArgs(argv: string[]): CliArgs {
   let runSet: string | null = null
+  let maintenance: string | null = null
   let quiet = false
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]
@@ -30,11 +33,19 @@ export function parseCliArgs(argv: string[]): CliArgs {
       }
     } else if (arg.startsWith('--run-set=')) {
       runSet = arg.slice('--run-set='.length) || null
+    } else if (arg === '--maintenance') {
+      const value = argv[index + 1]
+      if (value && !value.startsWith('--')) {
+        maintenance = value
+        index++
+      }
+    } else if (arg.startsWith('--maintenance=')) {
+      maintenance = arg.slice('--maintenance='.length) || null
     } else if (arg === '--quiet') {
       quiet = true
     }
   }
-  return { runSet, quiet }
+  return { runSet, maintenance, quiet }
 }
 
 /**
@@ -61,6 +72,30 @@ export async function reportScheduledRun(setId: string): Promise<number> {
   }
 }
 
+/**
+ * Run one repository's maintenance plan for the scheduler and translate the outcome into an
+ * exit code. The run's own result is persisted, so the Health page can show it after restart.
+ */
+export async function reportScheduledMaintenance(repositoryId: string): Promise<number> {
+  try {
+    const repositories = await loadRepositories()
+    const repository = repositories.find((item) => item.id === repositoryId)
+    if (!repository) {
+      console.error(`savr: unknown repository ${repositoryId}`)
+      return 2
+    }
+
+    const run = await runScheduledMaintenance(repositoryId)
+    await notifyMaintenanceOutcome(run.ok, repository.name, run.message)
+    return run.ok ? 0 : 1
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`savr: scheduled maintenance failed: ${message}`)
+    await notifyMaintenanceOutcome(false, repositoryId, message)
+    return 1
+  }
+}
+
 async function notifyOutcome(ok: boolean, name: string, detail: string): Promise<void> {
   try {
     const settings = await loadSettings()
@@ -72,5 +107,18 @@ async function notifyOutcome(ok: boolean, name: string, detail: string): Promise
     await delay(settings.general.notificationDelayMs)
   } catch {
     // Never fail a backup because a notification could not be shown.
+  }
+}
+
+async function notifyMaintenanceOutcome(ok: boolean, name: string, detail: string): Promise<void> {
+  try {
+    const settings = await loadSettings()
+    if (!Notification.isSupported()) return
+    const title = ok ? 'SAVR: maintenance finished' : 'SAVR: maintenance failed'
+    const body = ok ? `Repository maintenance finished for ${name}.` : `${name}: ${detail}`
+    new Notification({ title, body, urgency: ok ? 'normal' : 'critical' }).show()
+    await delay(settings.general.notificationDelayMs)
+  } catch {
+    // Never fail maintenance because a notification could not be shown.
   }
 }
