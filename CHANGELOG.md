@@ -17,6 +17,8 @@ a release.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-25
+
 ### Added
 
 - **Restore drills** on the Health page. SAVR restores a small deterministic sample from the newest
@@ -131,5 +133,6 @@ a release.
   `package.json`, with no source trees, tests, or local reference checkouts.
 
 [2.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.0
-[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.0.1...HEAD
 [2.0.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.1
+[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.1.0
