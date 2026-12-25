@@ -17,6 +17,8 @@ a release.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-25
+
 ### Added
 
 - **Built-in user guide**. A new Guide page in the sidebar gives users a four-step quick start and
@@ -142,5 +144,6 @@ a release.
 
 [2.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.0
 [2.0.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.1
-[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.1.0...HEAD
 [2.1.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.1.0
+[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.2.0
