@@ -65,7 +65,8 @@ const en = {
       'Browse snapshots, restore selected files, or mount the repository read-only. Files replaced by a restore are set aside, not lost.',
     featuresEyebrow: 'WHY SAVR',
     featuresTitle: 'Quietly serious about your data',
-    featuresSubtitle: 'The details that make backups easier to keep and easier to trust.',
+    featuresSubtitle:
+      'The details that make backups easier to keep, easier to trust, and easier to learn.',
     featureEncryptedTitle: 'Encrypted before storage',
     featureEncryptedBody:
       'restic encrypts every repository on your machine. The password never goes to a SAVR server - there is no SAVR server.',
@@ -98,7 +99,8 @@ const en = {
     priorLink: 'Explore the source',
     showcaseEyebrow: 'INSIDE SAVR',
     showcaseTitle: 'Backups, clearly laid out',
-    showcaseBody: 'Home, backup sets, snapshots, health, and history live in one focused window.',
+    showcaseBody:
+      'Home, backup sets, snapshots, health, and history live in one focused window, with a built-in user guide.',
     showcaseSnapshotsTitle: 'Snapshots in time',
     showcaseSnapshotsCaption:
       'Browse each snapshot, restore a selection, or inspect the repository without writing anything.',
@@ -122,7 +124,7 @@ const en = {
     backHome: 'Back to home',
     introTitle: 'A desktop app around restic',
     introBody:
-      'SAVR stores snapshots in standard restic repositories. You can inspect them with restic, copy them to another disk, or open an existing repository in SAVR.',
+      'SAVR stores snapshots in standard restic repositories. You can inspect them with restic, copy them to another disk, or open an existing repository in SAVR. The same walkthrough is built into the app: open Guide from the sidebar, or User guide on the first-run screen.',
     flowTitle: 'The basic workflow',
     storeTitle: 'Add a repository',
     storeBody:

@@ -34,6 +34,7 @@ export type IconName =
   | 'music'
   | 'file'
   | 'file-text'
+  | 'book-open'
   | 'archive'
   | 'code'
   | 'play'
@@ -223,6 +224,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <polyline points="14 2 14 8 20 8" />
+    </>
+  ),
+  'book-open': (
+    <>
+      <path d="M2 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H2z" />
+      <path d="M22 4h-7a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h7z" />
     </>
   ),
   'file-text': (

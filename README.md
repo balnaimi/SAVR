@@ -57,6 +57,11 @@ only that landing, download, and guide site; it does not create or store backups
     retention pruning;
   - headless `savr --maintenance <repository-id>` runs;
   - retention is skipped if the check or restore drill fails.
+- **Built-in user guide**:
+  - a Guide page in the sidebar with a quick start and sections for repositories, backup sets,
+    scheduling, restore, health, troubleshooting, settings, and backup habits;
+  - the same guide opens from the first-run repository screen;
+  - collapsible sections, selectable text, and English/Arabic content.
 - **Migrations**:
   - several repositories with a switcher in the sidebar;
   - mirror copies to a second repository;
@@ -99,6 +104,9 @@ mounting requires FUSE.
    scheduled maintenance should also apply retention.
 5. **Restore it.** Open a snapshot, browse its files, and restore what you need or mount the
    repository read-only.
+
+If you are new, open **Guide** in the sidebar, or **User guide** on the first-run screen, for a
+step-by-step walkthrough of these workflow steps.
 
 The [website guide](https://balnaimi.github.io/SAVR/#guide) covers the same workflow with more
 detail.
@@ -178,7 +186,8 @@ The test suite covers selection rules, content detection, restic argument constr
 restore safety, scheduling/CLI behavior, IPC wiring, locale parity, website behavior, Arabic
 localization isolation, and release metadata. The restic integration suite creates a real
 repository and verifies that backups contain exactly the selected files, deduplicate correctly, and
-that scheduled checks, restore drills, and retention pruning work.
+that scheduled checks, restore drills, and retention pruning work. The Electron test opens the guide
+from first-run setup and verifies its navigation from the sidebar.
 
 ## Architecture
 

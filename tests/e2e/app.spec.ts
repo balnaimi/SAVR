@@ -29,6 +29,13 @@ test('starts in English and creates a restic repository', async () => {
     await languageButtons.nth(1).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 
+    await page.getByRole('button', { name: 'User guide' }).click()
+    const guideDialog = page.getByRole('dialog', { name: 'User guide' })
+    await expect(guideDialog.getByText('Start here', { exact: true })).toBeVisible()
+    await expect(guideDialog.getByText('Repositories and passwords', { exact: true })).toBeVisible()
+    await expect(guideDialog.getByRole('button', { name: 'Open settings' })).toHaveCount(0)
+    await guideDialog.locator('.modal-footer').getByRole('button', { name: 'Close' }).click()
+
     await page.getByLabel('Repository location').fill(repository)
     await page.getByLabel('Repository password').fill('correct horse battery staple')
     await page.getByRole('button', { name: 'Create repository', exact: true }).click()
@@ -54,6 +61,14 @@ test('starts in English and creates a restic repository', async () => {
     await page.getByRole('button', { name: 'Run now' }).click()
     await expect(page.getByText('Maintenance completed with problems.')).toBeVisible()
     await expect(page.getByText('Failed', { exact: true }).first()).toBeVisible()
+
+    await page.getByRole('button', { name: 'Guide' }).click()
+    await expect(page.getByText('User guide', { exact: true })).toBeVisible()
+    await expect(page.getByText('Start here', { exact: true })).toBeVisible()
+    await page.getByText('Troubleshooting and recovery', { exact: true }).click()
+    await expect(page.getByText(/Wrong password or missing saved password/)).toBeVisible()
+    await page.getByRole('button', { name: 'Open Health' }).click()
+    await expect(page.getByText('Restore drill', { exact: true })).toBeVisible()
   } finally {
     await app.close().catch(() => undefined)
     await rm(data, { recursive: true, force: true })

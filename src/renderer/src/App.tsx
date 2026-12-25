@@ -22,6 +22,7 @@ import SettingsPage from './components/SettingsPage'
 import HistoryPage from './components/HistoryPage'
 import BrowsePage from './components/BrowsePage'
 import SetupPage from './components/SetupPage'
+import GuidePage from './components/GuidePage'
 import { Icon } from './icons'
 
 export default function App() {
@@ -370,6 +371,7 @@ export default function App() {
             onCancel={cancelJob}
           />
         )}
+        {page === 'guide' && <GuidePage onNavigate={setPage} />}
         {page === 'settings' && (
           <SettingsPage state={state} sets={sets} onChanged={reload} notify={notify} />
         )}

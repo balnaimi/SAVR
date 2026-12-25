@@ -5,7 +5,7 @@ import UpdateNotice from './UpdateNotice'
 import { BrandMark } from './BrandMark'
 
 export type Page =
-  'home' | 'sets' | 'snapshots' | 'restore' | 'browse' | 'history' | 'health' | 'settings'
+  'home' | 'sets' | 'snapshots' | 'restore' | 'browse' | 'history' | 'health' | 'guide' | 'settings'
 
 const ITEMS: Array<{ page: Page; icon: IconName; label: string }> = [
   { page: 'home', icon: 'home', label: 'nav.home' },
@@ -15,6 +15,7 @@ const ITEMS: Array<{ page: Page; icon: IconName; label: string }> = [
   { page: 'browse', icon: 'eye', label: 'nav.browse' },
   { page: 'history', icon: 'activity', label: 'nav.history' },
   { page: 'health', icon: 'activity', label: 'nav.health' },
+  { page: 'guide', icon: 'book-open', label: 'nav.guide' },
   { page: 'settings', icon: 'settings', label: 'nav.settings' }
 ]
 

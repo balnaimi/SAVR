@@ -222,9 +222,15 @@ stored locally.
 ## Browser and window shell
 
 The desktop UI uses a sidebar for navigation (Home, Backup sets, Snapshots, Restore, Browse,
-Activity, Health, Settings), theme controls, a language switch, the version, and an update notice.
-The renderer uses plain CSS tokens in `src/renderer/src/styles/global.css`; there is no CSS
-framework and no emoji.
+Activity, Health, Guide, Settings), theme controls, a language switch, the version, and an update
+notice. The same navigation scrolls independently when the window is short. The renderer uses plain
+CSS tokens in `src/renderer/src/styles/global.css`; there is no CSS framework and no emoji.
+
+`src/renderer/src/components/GuideContent.tsx` holds the built-in user guide: a four-step quick
+start and collapsible sections for repositories, backup sets, schedules, restore, health,
+troubleshooting, settings, and backup habits. `GuidePage.tsx` places it in the main navigation;
+`SetupPage.tsx` opens the same content in a dialog before a repository exists. When the guide is
+rendered during setup, page shortcuts are hidden. All guide copy lives in the two app locale files.
 
 ## Build and packaging
 
@@ -254,4 +260,5 @@ present, and compares the packaged restic binary with `vendor/restic`.
 - `npm run test:integration` creates a real restic repository and exercises scanning, backup
   selection, progress totals, deduplication, scheduled checks, restore drills, and retention.
 - `npm run test:e2e` launches the built Electron app through Playwright and verifies English
-  startup, language switching, repository setup, and the Health maintenance UI.
+  startup, language switching, repository setup, the Health maintenance UI, and opening and
+  navigating the user guide.

@@ -17,6 +17,14 @@ a release.
 
 ## [Unreleased]
 
+### Added
+
+- **Built-in user guide**. A new Guide page in the sidebar gives users a four-step quick start and
+  detailed sections for repositories and passwords, backup sets, scheduling, snapshots and restore,
+  health and maintenance, troubleshooting, settings, and reliable backup habits. The guide can also
+  be opened from the first-run repository screen, uses collapsible sections and selectable text, and
+  is fully translated into Arabic.
+
 ## [2.1.0] - 2026-12-25
 
 ### Added

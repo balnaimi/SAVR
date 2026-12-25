@@ -25,6 +25,11 @@ hosted service.
 - Headless `--maintenance` runs, timer status, last-run details, and remembered check/drill results.
 - Snapshot listing and retention-prune handling for restic 0.20.0's JSON output shapes.
 
+## Shipped in 2.2.0
+
+- A built-in user guide in the sidebar and on the first-run screen, with quick-start steps,
+  task-by-task instructions, troubleshooting, and backup habits in English and Arabic.
+
 ## Next
 
 ### 1. Tray and background presence

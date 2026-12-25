@@ -178,6 +178,9 @@ select {
 }
 
 .nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 14px 10px;
   display: flex;
   flex-direction: column;
@@ -1189,7 +1192,10 @@ tbody tr:hover {
 
 .setup-language {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 8px;
 }
 
@@ -1214,6 +1220,155 @@ tbody tr:hover {
 
 .setup-actions {
   margin-top: 8px;
+}
+
+/* ---------- In-app user guide ---------- */
+.guide-content {
+  user-select: text;
+}
+
+.guide-content * {
+  user-select: text;
+}
+
+.guide-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-start-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.guide-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.guide-step-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.guide-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.guide-step-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.guide-step p {
+  flex: 1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.8px;
+  line-height: 1.55;
+}
+
+.guide-step .btn {
+  align-self: flex-start;
+}
+
+.guide-section {
+  padding: 20px 22px;
+}
+
+.guide-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.guide-summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide-summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.guide-summary-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-summary-icon {
+  display: flex;
+  color: var(--primary);
+}
+
+.guide-summary-chevron {
+  display: flex;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.guide-section[open] .guide-summary-chevron {
+  transform: rotate(180deg);
+}
+
+.guide-section-body {
+  margin-top: 14px;
+}
+
+.guide-intro {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.guide-steps {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-inline-start: 22px;
+  font-size: 13.2px;
+  line-height: 1.55;
+}
+
+.guide-steps li::marker {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.guide-note {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+
+.guide-action {
+  margin-top: 14px;
 }
 
 /* ---------- Sources (selected folders) ---------- */

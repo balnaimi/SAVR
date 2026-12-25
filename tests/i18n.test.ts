@@ -50,7 +50,17 @@ function literalKeys(): Map<string, string> {
 const DYNAMIC_KEYS: Record<string, { prefix: string; variants: string[] }> = {
   navPages: {
     prefix: 'nav',
-    variants: ['home', 'sets', 'snapshots', 'browse', 'restore', 'history', 'health', 'settings']
+    variants: [
+      'home',
+      'sets',
+      'snapshots',
+      'browse',
+      'restore',
+      'history',
+      'health',
+      'guide',
+      'settings'
+    ]
   },
   categories: { prefix: 'categories', variants: [...FILE_CATEGORIES] },
   jobStatus: { prefix: 'job', variants: ['done', 'failed', 'cancelled'] },

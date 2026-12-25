@@ -11,6 +11,7 @@ export default {
     restore: 'Restore',
     history: 'Activity',
     health: 'Health',
+    guide: 'Guide',
     settings: 'Settings',
     themeSystem: 'System',
     themeLight: 'Light',
@@ -360,6 +361,139 @@ export default {
     maintenanceConfirmTitle: 'Run maintenance now?',
     maintenanceConfirmRetention:
       'This applies retention and permanently prunes snapshots outside each set policy.'
+  },
+  guide: {
+    title: 'User guide',
+    subtitle:
+      'A practical manual for setting up SAVR, protecting your files, and getting them back.',
+    open: 'User guide',
+    startTitle: 'Start here',
+    startDesc: 'Four steps take you from an empty app to a backup you have tested.',
+    quickRepoTitle: 'Connect a repository',
+    quickRepoBody:
+      'Choose where snapshots live: a local folder, an SFTP server, or a REST server. Create a new restic repository or open an existing one.',
+    quickRepoAction: 'Open settings',
+    quickSetsTitle: 'Create a backup set',
+    quickSetsBody:
+      'Pick the folders and file types to protect. Preview the selection before the first run.',
+    quickSetsAction: 'Open backup sets',
+    quickRunTitle: 'Run and schedule backups',
+    quickRunBody:
+      'Run a set now or give it a systemd timer. Remember the password if backups should run while the window is closed.',
+    quickRunAction: 'Open backup sets',
+    quickVerifyTitle: 'Verify and rehearse a restore',
+    quickVerifyBody:
+      'Check the repository and run a restore drill from Health. Recover files from Snapshots or Restore.',
+    quickVerifyAction: 'Open Health',
+    repositoriesTitle: 'Repositories and passwords',
+    repositoriesIntro:
+      'A repository is the encrypted restic storage that holds all snapshots. Every backup set writes to one repository.',
+    repositoriesStep1:
+      'On first launch, choose a local folder, SFTP location, or REST URL, then set the repository password.',
+    repositoriesStep2:
+      'Select Create repository for a new location, or Use an existing repository to open a restic repository you already have.',
+    repositoriesStep3:
+      'Add or switch repositories in Settings. Each repository keeps its own password, snapshots, and health history.',
+    repositoriesStep4: 'Use Mirror repository if you want a second copy on another disk or server.',
+    repositoriesNote:
+      'The password is the only key. If it is lost, the snapshots cannot be recovered. Remember the password keeps it in the system keyring and in a private file for scheduled runs.',
+    repositoriesAction: 'Manage repositories',
+    setsTitle: 'Backup sets',
+    setsIntro:
+      'A backup set describes what to copy, which repository receives the snapshot, and when it should run.',
+    setsStep1: 'Open Backup sets and select New backup set.',
+    setsStep2: 'Pick the backup location and add folders or individual files.',
+    setsStep3:
+      'Choose Everything or Specific file types, then refine with extra extensions and exclusions.',
+    setsStep4:
+      'Optionally set size and age limits, hidden-file handling, cache exclusions, and content detection.',
+    setsStep5:
+      'Select Preview selection to see exactly which files will be included and why others are skipped.',
+    setsStep6:
+      'Set retention and a schedule, then save. The first run creates a full snapshot; later runs store only new or changed data.',
+    setsAction: 'Open backup sets',
+    runsTitle: 'Running backups and schedules',
+    runsIntro:
+      'You can start a backup at any time, and a timer can run it while the window is closed.',
+    runsStep1:
+      'Select Back up now on Home or Backup sets. Watch the scan and transfer progress, and cancel if needed.',
+    runsStep2: 'Open Activity to see each run, its result, recorded errors, and the calendar.',
+    runsStep3:
+      'Edit a set and choose an hourly, daily, weekly, or custom schedule. SAVR installs a systemd user timer.',
+    runsStep4:
+      'The timer runs SAVR with the --run-set command. Missed runs catch up when the machine is available again, and results appear as desktop notifications.',
+    runsStep5:
+      'Keep the repository password saved (or use the private fallback file) so a scheduled run can open the repository.',
+    runsNote: 'Scheduling needs systemd user timers. Without them, backups still run manually.',
+    runsAction: 'Open Activity',
+    restoreTitle: 'Snapshots, browsing, and restore',
+    restoreIntro:
+      'A snapshot is a point-in-time copy. Snapshots stay in the repository and restoring never changes them.',
+    restoreStep1:
+      'On Snapshots, filter by backup set, inspect the time and storage of each snapshot, or open Browse to look inside it.',
+    restoreStep2:
+      'Browse lets you export files and folders. Mount repository opens a read-only copy in your file manager when FUSE is available.',
+    restoreStep3:
+      'To recover, select Restore from Snapshots or open Restore. Pick a snapshot and choose individual files or folders.',
+    restoreStep4:
+      'Choose a target folder. Move existing files aside before overwriting moves anything SAVR would replace into .savr-replaced/<timestamp>/ inside the target.',
+    restoreStep5:
+      'Choose an overwrite policy and try Dry run (do not write anything) first when you are unsure. Review the target and free-space check before restoring.',
+    restoreNote:
+      'Restoring reads from the repository; it does not change snapshots. It can still overwrite files in the target, so review the destination carefully.',
+    restoreAction: 'Open Restore',
+    healthTitle: 'Health and maintenance',
+    healthIntro: 'Health verifies the repository and proves that files can still come back.',
+    healthStep1:
+      'Check repository verifies repository metadata. Select Check and verify 5% of the data to read a sample of stored data too.',
+    healthStep2:
+      'Read any problems and suggestions. A check is a point-in-time result, so run it again after changes.',
+    healthStep3:
+      'Run restore drill restores a small sample from the newest snapshot into a temporary folder, verifies file sizes, and removes the temporary folder.',
+    healthStep4:
+      'Scheduled maintenance can run a check, a restore drill, and optional retention pruning on its own timer. Choose the tasks and a schedule, then Save schedule.',
+    healthStep5:
+      'Run now tests the saved plan immediately. If retention is selected, SAVR asks for confirmation before pruning.',
+    healthStep6:
+      'Retention previews on Snapshots or Health show what a set would remove. Pruning deletes those snapshots permanently.',
+    healthNote:
+      'If the check or restore drill fails, scheduled retention is skipped. A second copy of the repository is still the best protection.',
+    healthAction: 'Open Health',
+    troubleshootingTitle: 'Troubleshooting and recovery',
+    troubleshootingIntro: 'Most problems can be identified from the message and the last run log.',
+    troubleshootingStep1:
+      'Wrong password or missing saved password: enter it again in Settings. There is no recovery key.',
+    troubleshootingStep2:
+      'Repository locked: wait for the other operation to finish. If no SAVR or restic process is running, use Remove stale lock in Settings.',
+    troubleshootingStep3:
+      'Failed check: review the problems list, keep a second copy of the repository, and fix the reported pack or index issue before pruning.',
+    troubleshootingStep4:
+      'Restore did not complete: review the run log, check free space and target permissions, and look for .savr-replaced files in the target.',
+    troubleshootingStep5:
+      'For logs or configuration, use the data and log folder buttons in Settings. Logs stay on this machine.',
+    troubleshootingAction: 'Open settings',
+    settingsTitle: 'Settings and local data',
+    settingsIntro:
+      'Settings collects language, repositories, passwords, mirroring, importing, and data folders.',
+    settingsStep1:
+      'Change the language or light, dark, or system theme from the bottom of the sidebar.',
+    settingsStep2:
+      'Manage repositories, update or forget the saved password, and remove stale locks in Settings.',
+    settingsStep3: 'Mirror a backup set to a second repository; only missing data is copied.',
+    settingsStep4:
+      'Import folder selections from Pika Backup or Vorta. Their Borg snapshots cannot be read by restic; only the selection is recreated.',
+    settingsStep5:
+      'Open the data or log folder when you need to back up SAVR settings or inspect a problem.',
+    settingsNote:
+      'SAVR stores configuration, schedules, and logs on this machine. Repository data remains in standard restic format, so you can inspect it with restic too.',
+    settingsAction: 'Open settings',
+    habitsTitle: 'Reliable backup habits',
+    habitsIntro: 'A backup is only useful when you can restore it.',
+    habit1: 'Keep the repository on a different disk or server from the files you are protecting.',
+    habit2: 'Store the repository password outside this machine.',
+    habit3: 'Run a restore drill after major changes and before you need a disaster recovery.',
+    habit4: 'Review retention before enabling pruning. Pruning is permanent.',
+    habitsAction: 'Open Health'
   },
   settings: {
     title: 'Settings',

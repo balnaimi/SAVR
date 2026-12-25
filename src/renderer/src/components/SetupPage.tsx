@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { Language, RepositoryConfig } from '../../../shared/types'
 import { Icon } from '../icons'
 import { BrandMark } from './BrandMark'
+import GuideContent from './GuideContent'
+import Modal from './Modal'
 
 interface Props {
   notify: (message: string) => void
@@ -27,6 +29,7 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
   const [remember, setRemember] = useState(true)
   const [keyringAvailable, setKeyringAvailable] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -75,6 +78,14 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
     <div className="lock-screen">
       <div className="lock-card setup-card">
         <div className="setup-language">
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => setShowGuide(true)}
+            disabled={busy}
+          >
+            <Icon name="book-open" size={15} />
+            {t('guide.open')}
+          </button>
           <div className="lang-toggle">
             <button
               className={language === 'ar' ? 'on' : ''}
@@ -167,6 +178,20 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
           </button>
         </div>
       </div>
+      {showGuide && (
+        <Modal
+          title={t('guide.title')}
+          onClose={() => setShowGuide(false)}
+          wide
+          footer={
+            <button className="btn btn-secondary" onClick={() => setShowGuide(false)}>
+              {t('common.close')}
+            </button>
+          }
+        >
+          <GuideContent />
+        </Modal>
+      )}
     </div>
   )
 }
