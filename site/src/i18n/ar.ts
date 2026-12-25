@@ -32,7 +32,7 @@ const ar: Messages = {
     source: 'الكود المصدري',
     releases: 'الإصدارات',
     docs: 'التوثيق',
-    license: 'CC BY-NC-SA 4.0',
+    license: 'GPL-3.0-or-later',
     privacy: 'بدون حساب. بدون تتبّع.',
     builtOn: 'مبني على محرّك restic مفتوح المصدر.',
     version: 'الإصدار {{version}}'

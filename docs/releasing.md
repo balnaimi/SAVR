@@ -73,7 +73,7 @@ savr-<version>-linux-x86_64.AppImage
 The release also reveals the generated `APPIMAGE` file's SHA-256 on the release page. Verify it with:
 
 ```bash
-sha256sum -c savr-2.0.0-linux-x86_64.AppImage.sha256
+sha256sum -c savr-<version>-linux-x86_64.AppImage.sha256
 ```
 
 The application's update check only points users to a newer GitHub release. It does not install an

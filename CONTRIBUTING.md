@@ -137,5 +137,5 @@ Do not open a public issue for a vulnerability. Follow [SECURITY.md](SECURITY.md
 ## License
 
 By contributing, you agree that your contributions are licensed under the repository's
-CC BY-NC-SA 4.0 license. Third-party code must have a compatible license and be recorded in
+GPL-3.0-or-later license. Third-party code must have a compatible license and be recorded in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

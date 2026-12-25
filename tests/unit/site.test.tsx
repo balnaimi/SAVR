@@ -56,6 +56,10 @@ describe('SAVR website', () => {
     for (const link of downloads) {
       expect(link).toHaveAttribute('href', 'https://github.com/balnaimi/SAVR/releases/latest')
     }
+    expect(screen.getByRole('link', { name: 'GPL-3.0-or-later' })).toHaveAttribute(
+      'href',
+      'https://www.gnu.org/licenses/gpl-3.0.html'
+    )
   })
 
   it('switches to Arabic and back', async () => {

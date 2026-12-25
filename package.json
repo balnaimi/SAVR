@@ -4,8 +4,8 @@
   "description": "Private, local-first encrypted desktop backups for Linux, powered by restic.",
   "desktopName": "savr.desktop",
   "main": "./out/main/index.js",
-  "author": "balnaimi <doha.os@balnaimi.com>",
-  "license": "CC-BY-NC-SA-4.0",
+  "author": "balnaimi <bghub@balnaimi.com>",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "repository": {
     "type": "git",

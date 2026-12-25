@@ -17,6 +17,11 @@ a release.
 
 ## [Unreleased]
 
+### Changed
+
+- The project is now licensed under GPL-3.0-or-later. The public contact address is
+  bghub@balnaimi.com.
+
 ### Fixed
 
 - An earlier browser preview left a service worker registered for returning visitors.

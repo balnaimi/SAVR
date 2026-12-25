@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/balnaimi/SAVR/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/balnaimi/SAVR/actions/workflows/ci.yml)
 [![Deploy website](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/balnaimi/SAVR/actions/workflows/pages.yml)
-[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-2f6f55.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-2f6f55.svg)](LICENSE)
 
 ![SAVR desktop home screen](docs/images/home.png)
 
@@ -69,14 +69,14 @@ only that landing, download, and guide site; it does not create or store backups
 Get the AppImage from the [latest release](https://github.com/balnaimi/SAVR/releases/latest):
 
 ```bash
-chmod +x savr-2.0.0-linux-x86_64.AppImage
-./savr-2.0.0-linux-x86_64.AppImage
+chmod +x savr-*-linux-x86_64.AppImage
+./savr-*-linux-x86_64.AppImage
 ```
 
 If FUSE is unavailable on the system, run it as:
 
 ```bash
-./savr-2.0.0-linux-x86_64.AppImage --appimage-extract-and-run
+./savr-*-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 The current release targets x86_64 Linux. Scheduling requires systemd user timers; read-only
@@ -247,6 +247,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Repository rules include:
 ## License
 
 The application and website code is licensed under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The bundled restic engine is
-licensed under BSD-2-Clause. Electron, Chromium, and other third-party components keep their own
-licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` directory.
+[GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html). Copyright (C) 2026 balnaimi
+<bghub@balnaimi.com>. The bundled restic engine is licensed under BSD-2-Clause. Electron, Chromium,
+and other third-party components keep their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the `licenses/` directory.

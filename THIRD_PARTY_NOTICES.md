@@ -36,4 +36,4 @@ Development-only tools (electron-vite, Vite, TypeScript, ESLint, Prettier, Vites
 electron-builder, Sharp, and their dependencies) are not bundled as runtime components. Their
 licenses remain with their respective packages and lockfile entries.
 
-The SAVR application and website code is licensed under CC BY-NC-SA 4.0; see [LICENSE](LICENSE).
+The SAVR application and website code is licensed under GPL-3.0-or-later; see [LICENSE](LICENSE).

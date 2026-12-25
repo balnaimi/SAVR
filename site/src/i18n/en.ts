@@ -30,7 +30,7 @@ const en = {
     source: 'Source code',
     releases: 'Releases',
     docs: 'Documentation',
-    license: 'CC BY-NC-SA 4.0',
+    license: 'GPL-3.0-or-later',
     privacy: 'No account. No telemetry.',
     builtOn: 'Built on the open-source restic engine.',
     version: 'Version {{version}}'

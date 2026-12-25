@@ -92,7 +92,7 @@ At runtime:
 
 ## Update and release integrity
 
-SAVR 2.0.0 informs the user about newer GitHub releases but does not replace its own executable. The
+SAVR informs the user about newer GitHub releases but does not replace its own executable. The
 user downloads the AppImage manually and can compare it with the SHA-256 file attached to the
 release.
 
