@@ -142,7 +142,7 @@ const en = {
       'Keep snapshots on more than one disk or server. Each repository has its own password, and every backup set is bound to one repository.',
     openExistingTitle: 'Existing restic repositories',
     openExistingBody:
-      'Use an existing repository to open restic repositories, including repositories created by Hafiza. Old backup sets and schedules are not copied by SAVR and need to be recreated; your snapshots stay untouched.',
+      'Use an existing repository to open restic repositories. Backup sets and schedules from another backup application are not copied by SAVR and need to be recreated; your snapshots stay untouched.',
     mountTitle: 'Browse and mount',
     mountBody:
       'The Browse page can read a snapshot inside SAVR or mount the repository read-only through FUSE. The built-in browser can export files and folders without restoring them.',
@@ -159,9 +159,9 @@ const en = {
       'restic encrypts snapshot contents, file names, and repository metadata. The encryption key never leaves restic running on your machine.',
     securityLimits:
       'Keep a second copy of important repositories and test a restore. A damaged repository or a forgotten password can make snapshots unrecoverable.',
-    legacyTitle: 'Coming from Hafiza?',
+    legacyTitle: 'Already using restic?',
     legacyBody:
-      'SAVR is the desktop rebuild of Hafiza. Add your existing restic repository with Use an existing repository and enter its password. Snapshot data stays compatible, but SAVR starts with its own app settings and schedules.',
+      'SAVR stores snapshots in standard restic repositories. Add an existing repository with Use an existing repository and enter its password. Snapshot data stays compatible, but SAVR starts with its own app settings and schedules.',
     faqTitle: 'Questions',
     faq1Q: 'Does SAVR run in a browser?',
     faq1A:
@@ -181,9 +181,9 @@ const en = {
     faq6Q: 'I forgot my repository password. Can SAVR recover it?',
     faq6A:
       'No. restic encryption is not reversible. Use a password manager and keep a second copy of important repositories.',
-    faq7Q: 'Will my Hafiza backups work?',
+    faq7Q: 'Will my existing restic backups work?',
     faq7A:
-      'Yes. Hafiza stores its data in restic repositories. Add the repository location with Use an existing repository, and your existing snapshots become available.',
+      'Yes. Your snapshots are stored in restic repositories. Add the repository location with Use an existing repository, and they become available.',
     docsLink: 'Read the documentation',
     license: 'License',
     version: 'Version {{version}}'

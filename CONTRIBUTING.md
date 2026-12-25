@@ -118,7 +118,7 @@ Use concise imperative subjects, optionally with a conventional prefix:
 
 ```text
 fix: reject an empty repository path during setup
-feat: add import of Hafiza backup sets
+feat: add backup set import preview
 docs: explain the restic password fallback
 ```
 

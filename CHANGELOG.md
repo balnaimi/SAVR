@@ -19,7 +19,7 @@ a release.
 
 ### Fixed
 
-- The withdrawn browser-preview website left a service worker registered for returning visitors.
+- An earlier browser preview left a service worker registered for returning visitors.
   The site now ships a one-time cache-clearing worker that lets the old auto-update client reload
   into the desktop site, after which the new page removes the migration registration.
 
@@ -27,13 +27,13 @@ a release.
 
 ### Added
 
-- **SAVR is now a Linux desktop application** built with Electron 45 and powered by restic 0.20.0.
+- **SAVR is a Linux desktop application** built with Electron 45 and powered by restic 0.20.0.
 - **Repository management**:
   - local folders, SFTP, and REST repositories;
   - multiple repositories with a sidebar switcher;
   - repository creation, connection tests, renames, and password updates;
   - mirror copies to a second repository;
-  - existing restic repositories, including repositories created by Hafiza.
+  - existing restic repositories.
 - **Backup sets**:
   - folder selection, file categories, custom extensions, exclusions, size and age filters;
   - hidden-file handling and content-based file detection;
@@ -80,10 +80,6 @@ a release.
 
 ### Changed
 
-- The browser-preview application from v1.0.0 was removed from the product. GitHub Pages now serves
-  only the landing, download, and guide site.
-- Repository data is stored by restic in standard restic repositories. SAVR no longer uses a
-  browser-native vault format.
 - The application language defaults to English. The first-run language chooser was removed; the
   setup screen has a small language switch, and the sidebar keeps the full switch.
 - The color scheme, app icon, and typography now match the SAVR identity.
@@ -103,18 +99,5 @@ a release.
 - The packaged application is checked to ensure its `app.asar` contains only compiled output and
   `package.json`, with no source trees, tests, or local reference checkouts.
 
-### Removed
-
-- The browser-vault engine, PWA service worker, File System Access integration, and browser storage
-  screens from the v1.0.0 preview.
-
-## [1.0.0] - 2026-12-23
-
-### Added
-
-- Initial browser-preview implementation of SAVR. It was withdrawn and superseded by the Linux
-  desktop application in 2.0.0.
-
 [Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.0.0...HEAD
 [2.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.0
-[1.0.0]: https://github.com/balnaimi/SAVR/releases/tag/v1.0.0

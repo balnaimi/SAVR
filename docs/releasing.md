@@ -1,7 +1,6 @@
 # Releasing
 
-SAVR uses semantic versioning. SAVR 2.0.0 is the first Linux desktop release. The earlier browser
-preview published as 1.0.0 was withdrawn and must not be used for new installations.
+SAVR uses semantic versioning. SAVR 2.0.0 is the first Linux desktop release.
 
 ## Version policy
 

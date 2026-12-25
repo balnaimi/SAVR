@@ -19,10 +19,6 @@ switched to Arabic from the sidebar.
 This repository also contains the static product website in [`site/`](site/). GitHub Pages serves
 only that landing, download, and guide site; it does not create or store backups.
 
-SAVR 2.0.0 is the first desktop release. It is a rebuild of the earlier
-[Hafiza](https://git.majlis7.net/debe/hafiza) desktop app with the SAVR identity and interface. The
-briefly published browser-preview release, v1.0.0, is withdrawn and superseded by v2.0.0.
-
 ## Features
 
 - **Desktop application** for Linux x86_64. No server, account, or browser storage.
@@ -99,15 +95,15 @@ mounting requires FUSE.
 The [website guide](https://balnaimi.github.io/SAVR/#guide) covers the same workflow with more
 detail.
 
-## Existing Hafiza and restic repositories
+## Existing restic repositories
 
-SAVR uses restic, so it can open existing restic repositories, including repositories created by
-Hafiza. In the setup screen choose **Use an existing repository** and enter the repository location
-and password.
+SAVR uses restic, so it can open existing restic repositories. In the setup screen choose **Use an
+existing repository** and enter the repository location and password.
 
 Your existing snapshots remain untouched. SAVR starts with its own settings, so old backup sets,
-schedules, and saved passwords from Hafiza are not imported automatically; recreate those sets in
-SAVR. The restic command line can still inspect and maintain the same repositories.
+schedules, and saved passwords from another backup application are not imported automatically;
+recreate those sets in SAVR. The restic command line can still inspect and maintain the same
+repositories.
 
 ## Security and privacy
 
@@ -218,8 +214,8 @@ support lands. Restic is pinned in [`vendor/versions.json`](vendor/versions.json
 
 The `site/` directory contains the landing page, download section, and guide. It is built with
 Vite and React, uses the same English/Arabic and light/dark preferences, and imports the application
-screenshots. The GitHub Pages workflow builds it with the repository name as the base path. It does
-not contain the browser-preview vault implementation.
+screenshots. The GitHub Pages workflow builds it with the repository name as the base path. The site
+has no backup or storage functionality.
 
 ## Prior art
 

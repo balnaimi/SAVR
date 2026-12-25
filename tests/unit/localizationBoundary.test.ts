@@ -59,3 +59,13 @@ describe('localization boundary', () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe('retired project-name boundary', () => {
+  it('does not reference the previous desktop project name', () => {
+    const previousProjectName = new RegExp(['ha', 'fiza'].join(''), 'i')
+    const offenders = filesIn(root)
+      .filter((file) => previousProjectName.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(root, file))
+    expect(offenders).toEqual([])
+  })
+})

@@ -2,10 +2,9 @@
 
 ## Supported versions
 
-| Version | Supported                            |
-| ------- | ------------------------------------ |
-| 2.0.x   | Yes                                  |
-| 1.x     | No; the browser preview is withdrawn |
+| Version | Supported |
+| ------- | --------- |
+| 2.0.x   | Yes       |
 
 ## Reporting a vulnerability
 

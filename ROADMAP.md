@@ -1,8 +1,8 @@
 # Roadmap
 
-SAVR 2.0.0 is the Linux desktop rebuild of Hafiza. This roadmap collects improvements that make the
-desktop workflow more reliable and comfortable without weakening the restic format or turning SAVR
-into a hosted service.
+SAVR is a Linux desktop backup application. This roadmap collects improvements that make the desktop
+workflow more reliable and comfortable without weakening the restic format or turning SAVR into a
+hosted service.
 
 ## Shipped in 2.0.0
 
@@ -20,20 +20,7 @@ into a hosted service.
 
 ## Next
 
-### 1. Import existing Hafiza settings
-
-Users who already have Hafiza repositories can add them with **Use an existing repository**, but
-their backup sets, schedules, and other settings start from scratch. Add an explicit migration flow
-that:
-
-- finds an existing Hafiza data directory;
-- copies repository definitions and backup sets after showing a preview;
-- asks for passwords again rather than relying on app-bound encrypted credentials;
-- re-creates systemd timers and reports which schedules were migrated.
-
-This keeps the snapshot data identical while removing the most common upgrade friction.
-
-### 2. Tray and background presence
+### 1. Tray and background presence
 
 SAVR can run scheduled sets headlessly, but closing the window ends the visible application. Add a
 system tray option with:
@@ -46,7 +33,7 @@ system tray option with:
 This is inspired by Vorta and desktop backup tools that make schedule state visible without a
 permanently open window.
 
-### 3. More repository backends
+### 2. More repository backends
 
 restic already supports many backends. SAVR exposes local folders, SFTP, and REST. Add guided setup
 for:
@@ -59,7 +46,7 @@ for:
 The UI should keep credentials out of repository configuration files and explain which fields are
 stored in the local app configuration.
 
-### 4. Scheduled maintenance and clearer health
+### 3. Scheduled maintenance and clearer health
 
 Scheduling currently covers backup sets. Add schedule choices for:
 
@@ -72,14 +59,14 @@ The Health page should also show when the last check or prune ran and what the n
 maintenance operation is. This follows the maintenance-oriented design of restic wrappers such as
 Backrest.
 
-### 5. In-app update download and verification
+### 4. In-app update download and verification
 
 The update notice currently opens the GitHub release in the browser. Add an in-app flow that
 downloads the AppImage and its SHA-256 file, verifies the checksum, and only then offers to replace
 the current AppImage. Keep the option to open the release page. Any update mechanism must make the
 verification result visible rather than silently replacing the executable.
 
-### 6. Better restore reports
+### 5. Better restore reports
 
 The restore flow already keeps overwritten files in `.savr-replaced/` and previews the destination.
 Add:
@@ -91,24 +78,24 @@ Add:
 
 ## Later
 
-### 7. Cross-platform builds
+### 6. Cross-platform builds
 
 The current release is Linux-only. If the app grows beyond Linux, add Windows and macOS installers
 after verifying restic, systemd alternatives, keyring support, and filesystem path handling. This
 does not change the repository format.
 
-### 8. More languages
+### 7. More languages
 
 Keep English as the key-shape source and Arabic as the first complete translation. Add further
 locale catalogs only when a maintainer can keep them in sync; the locale parity tests should expand
 to every new catalog.
 
-### 9. Accessibility and keyboard workflows
+### 8. Accessibility and keyboard workflows
 
 Add keyboard shortcuts for the main actions, improve landmark and heading semantics across every
 page, review focus order in dialogs, and test with screen readers and high-contrast themes.
 
-### 10. Repository and engine maintenance
+### 9. Repository and engine maintenance
 
 - Surface restic version updates with a compatibility test against a real repository before
   promoting a new binary.
@@ -117,7 +104,7 @@ page, review focus order in dialogs, and test with screen readers and high-contr
 - Explore per-set include patterns for advanced users without replacing the preview-first selection
   model.
 
-### 11. Performance for very large repositories
+### 10. Performance for very large repositories
 
 Review the main-process work for large scans and many snapshots. Candidate improvements include
 incremental listing, cached counts per set, and streaming progress for very large directories. Keep
