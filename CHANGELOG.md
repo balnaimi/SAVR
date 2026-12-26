@@ -17,6 +17,8 @@ a release.
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-26
+
 ### Changed
 
 - **Desktop-only interface**. Removed the mobile viewport hint and small-window responsive grid,
@@ -164,5 +166,6 @@ a release.
 [2.0.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.0.1
 [2.1.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.1.0
 [2.2.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.2.0
-[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.3.0...HEAD
 [2.3.0]: https://github.com/balnaimi/SAVR/releases/tag/v2.3.0
+[Unreleased]: https://github.com/balnaimi/SAVR/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/balnaimi/SAVR/releases/tag/v2.3.1
