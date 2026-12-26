@@ -1589,15 +1589,6 @@ tbody tr:hover {
   margin-top: 12px;
 }
 
-@media (max-width: 900px) {
-  .preview-grid,
-  .grid-4,
-  .preview-stats,
-  .stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 /* ---------- Job progress details ---------- */
 .job-set {
   margin-inline-start: 8px;

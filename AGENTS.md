@@ -12,8 +12,8 @@ SAVR is a Linux desktop backup application:
 - `site/`: static landing/download/guide website for GitHub Pages.
 - `tests/`: Vitest suites plus the Playwright Electron test.
 
-It is not a browser application. Do not add browser vaults, browser storage, PWA backup features, or
-vault creation to the website.
+It is not a browser or mobile application. Do not add browser vaults, browser storage, PWA backup
+features, or vault creation to the website.
 
 ## Required rules
 
@@ -34,6 +34,8 @@ vault creation to the website.
 - File selection and manifests belong to `src/main/filter/`.
 - Keep the AppImage target and the bundled restic version pinned in `vendor/versions.json`.
 - The website is static and must not create or store backups.
+- The Electron app is desktop-only. Do not add mobile layouts, touch-first navigation, mobile
+  viewports, responsive small-screen layouts, or mobile build targets.
 - Avoid adding a styling framework; use the existing CSS tokens.
 
 ## Verification

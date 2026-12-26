@@ -17,6 +17,12 @@ a release.
 
 ## [Unreleased]
 
+### Changed
+
+- **Desktop-only interface**. Removed the mobile viewport hint and small-window responsive grid,
+  and raised the minimum window size to 1000x640 so the app always uses its desktop layout. SAVR
+  has no browser or mobile build.
+
 ## [2.3.0] - 2026-12-25
 
 ### Added

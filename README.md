@@ -11,17 +11,18 @@
 
 ![SAVR desktop home screen](docs/images/home.png)
 
-SAVR is a **Linux desktop application**, not a browser application. It wraps the restic backup
-engine in a focused Electron interface for repositories, backup sets, snapshots, verification,
-restore drills, scheduled maintenance, browsing, retention, and scheduled runs. The interface
-defaults to English and can be switched to Arabic from the sidebar.
+SAVR is a **Linux desktop application**, not a browser or mobile application. It wraps the restic
+backup engine in a focused Electron interface for repositories, backup sets, snapshots,
+verification, restore drills, scheduled maintenance, browsing, retention, and scheduled runs. The
+interface defaults to English and can be switched to Arabic from the sidebar.
 
 This repository also contains the static product website in [`site/`](site/). GitHub Pages serves
-only that landing, download, and guide site; it does not create or store backups.
+only that landing, download, and guide site; it does not create or store backups. The website is a
+responsive information page, not a browser or mobile version of the app.
 
 ## Features
 
-- **Desktop application** for Linux x86_64. No server, account, or browser storage.
+- **Desktop application** for Linux x86_64. No server, account, browser storage, or mobile app.
 - **restic 0.20.0** bundled and checksum-verified at build time.
 - **Multiple repositories** on local disks, SFTP servers, or REST servers.
 - **Deduplication and compression** across snapshots, with a compression selector per set.

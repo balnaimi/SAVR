@@ -73,6 +73,12 @@ test('starts in English and creates a restic repository', async () => {
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Check for updates' }).click()
     await expect(page.getByText('SAVR is up to date.')).toBeVisible()
+
+    const windowShell = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      return win ? { minimumSize: win.getMinimumSize(), resizable: win.isResizable() } : null
+    })
+    expect(windowShell).toEqual({ minimumSize: [1000, 640], resizable: true })
   } finally {
     await app.close().catch(() => undefined)
     await rm(data, { recursive: true, force: true })

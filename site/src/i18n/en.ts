@@ -165,9 +165,9 @@ const en = {
     legacyBody:
       'SAVR stores snapshots in standard restic repositories. Add an existing repository with Use an existing repository and enter its password. Snapshot data stays compatible, but SAVR starts with its own app settings and schedules.',
     faqTitle: 'Questions',
-    faq1Q: 'Does SAVR run in a browser?',
+    faq1Q: 'Does SAVR have a mobile or browser version?',
     faq1A:
-      'No. SAVR is an Electron desktop application for Linux. This website only provides information and downloads.',
+      'No. SAVR is an Electron desktop application for Linux. There is no mobile app, web app, or browser version; this website only provides information and downloads.',
     faq2Q: 'Which Linux distributions are supported?',
     faq2A:
       'The AppImage targets x86_64 Linux with a modern desktop. Scheduling uses systemd user timers, and read-only mounting uses FUSE.',

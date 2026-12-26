@@ -234,12 +234,16 @@ The app and website each have an English source catalog and an Arabic catalog:
 in the two Arabic catalogs. Both applications default to English; an explicit language choice is
 stored locally.
 
-## Browser and window shell
+## Desktop window shell
 
 The desktop UI uses a sidebar for navigation (Home, Backup sets, Snapshots, Restore, Browse,
 Activity, Health, Guide, Settings), theme controls, a language switch, the version, and an update
 notice. The same navigation scrolls independently when the window is short. The renderer uses plain
 CSS tokens in `src/renderer/src/styles/global.css`; there is no CSS framework and no emoji.
+
+The app shell is desktop-only. It has no mobile viewport metadata, mobile navigation, or responsive
+small-screen grid; the window minimum is 1000x640 so the four-column desktop layout always fits.
+There is no mobile app, web app, or browser build of SAVR.
 
 `src/renderer/src/components/GuideContent.tsx` holds the built-in user guide: a four-step quick
 start and collapsible sections for repositories, backup sets, schedules, restore, health,

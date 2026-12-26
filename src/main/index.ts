@@ -6,8 +6,9 @@ import { parseCliArgs, reportScheduledMaintenance, reportScheduledRun } from './
 
 const WIDTH = 1200
 const HEIGHT = 780
-const MIN_WIDTH = 800
-const MIN_HEIGHT = 560
+// SAVR is a desktop-only app. Keep a floor that fits the four-column desktop layout.
+const MIN_WIDTH = 1000
+const MIN_HEIGHT = 640
 
 app.setName('SAVR')
 
