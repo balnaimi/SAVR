@@ -31,6 +31,7 @@ const en = {
     releases: 'Releases',
     docs: 'Documentation',
     license: 'GPL-3.0-or-later',
+    personalUse: 'For personal use and learning.',
     privacy: 'No account. No telemetry.',
     builtOn: 'Built on the open-source restic engine.',
     version: 'Version {{version}}'
@@ -47,6 +48,7 @@ const en = {
     trustPrivate: 'No account',
     trustLocal: 'Encrypted locally',
     trustOffline: 'Local backups need no network',
+    trustPersonal: 'Personal use and learning',
     screenshotAria: 'SAVR desktop application showing the backup home screen',
     chipEngine: 'restic engine',
     chipSchedule: 'Scheduled maintenance',
@@ -192,6 +194,9 @@ const en = {
     faq8Q: 'Is there a simpler interface for basic use?',
     faq8A:
       'Yes. Simple mode keeps the core workflow and hides advanced pages and controls. Advanced mode exposes the full toolset. Switching modes only changes what you see; backups, passwords, and schedules are never modified.',
+    faq9Q: 'Who is SAVR for?',
+    faq9A:
+      'SAVR is intended for personal use and learning. It is a good fit if you want to practice restic, automate backups on your own Linux desktop, and understand how verification and restore work.',
     docsLink: 'Read the documentation',
     license: 'License',
     version: 'Version {{version}}'

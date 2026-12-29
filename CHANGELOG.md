@@ -17,6 +17,10 @@ a release.
 
 ## [Unreleased]
 
+### Changed
+
+- Clarified in the README and on the website that SAVR is intended for personal use and learning.
+
 ## [2.4.0] - 2026-12-29
 
 ### Added

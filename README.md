@@ -20,6 +20,12 @@ This repository also contains the static product website in [`site/`](site/). Gi
 only that landing, download, and guide site; it does not create or store backups. The website is a
 responsive information page, not a browser or mobile version of the app.
 
+## Intended use
+
+SAVR is intended for personal use and learning. It is a place to practice and automate restic
+backups on your own Linux desktop. Review the security model and run restore drills before relying
+on it for important data.
+
 ## Features
 
 - **Desktop application** for Linux x86_64. No server, account, browser storage, or mobile app.

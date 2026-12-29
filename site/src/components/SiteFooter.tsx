@@ -53,6 +53,7 @@ export function SiteFooter() {
               <Icon name="externalLink" size={14} />
             </a>
           </div>
+          <p className="footer-small">{t('footer.personalUse')}</p>
           <p className="footer-small">{t('footer.privacy')}</p>
           <p className="footer-small">{t('footer.builtOn')}</p>
           <p className="footer-small footer-version">

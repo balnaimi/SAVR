@@ -51,6 +51,8 @@ describe('SAVR website', () => {
       'Backups that prove they work.'
     )
     expect(screen.queryByText(/create a vault/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Personal use and learning')).toBeInTheDocument()
+    expect(screen.getByText('For personal use and learning.')).toBeInTheDocument()
     const downloads = screen.getAllByRole('link', { name: 'Download for Linux' })
     expect(downloads.length).toBeGreaterThan(0)
     for (const link of downloads) {

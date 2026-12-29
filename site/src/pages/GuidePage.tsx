@@ -37,7 +37,8 @@ const FAQ: { question: TranslationKey; answer: TranslationKey }[] = [
   { question: 'guide.faq5Q', answer: 'guide.faq5A' },
   { question: 'guide.faq6Q', answer: 'guide.faq6A' },
   { question: 'guide.faq7Q', answer: 'guide.faq7A' },
-  { question: 'guide.faq8Q', answer: 'guide.faq8A' }
+  { question: 'guide.faq8Q', answer: 'guide.faq8A' },
+  { question: 'guide.faq9Q', answer: 'guide.faq9A' }
 ]
 
 export function GuidePage({ onBack }: GuidePageProps) {

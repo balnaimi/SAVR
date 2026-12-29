@@ -95,6 +95,10 @@ export function LandingPage({ onGuide }: LandingPageProps) {
                 <Icon name="hardDrive" size={16} />
                 {t('landing.trustOffline')}
               </li>
+              <li>
+                <Icon name="info" size={16} />
+                {t('landing.trustPersonal')}
+              </li>
             </ul>
           </div>
 
