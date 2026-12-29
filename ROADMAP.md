@@ -35,6 +35,11 @@ hosted service.
 - Startup and manual update checks, in-app AppImage downloads with progress and cancellation,
   SHA-256 verification, and an explicit Install and restart flow for AppImage builds.
 
+## Shipped in 2.4.0
+
+- Simple and Advanced interface modes, with a persisted switch in the sidebar, Settings, and
+  first-run setup. Simple mode keeps the core workflow while Advanced mode exposes the full toolset.
+
 ## Next
 
 ### 1. Tray and background presence

@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next'
 import type { JSX } from 'react'
+import type { InterfaceMode } from '../../../shared/types'
 import GuideContent from './GuideContent'
 import type { Page } from './Sidebar'
 
 interface Props {
   onNavigate: (page: Page) => void
+  interfaceMode: InterfaceMode
 }
 
-export default function GuidePage({ onNavigate }: Props): JSX.Element {
+export default function GuidePage({ onNavigate, interfaceMode }: Props): JSX.Element {
   const { t } = useTranslation()
 
   return (
@@ -19,7 +21,7 @@ export default function GuidePage({ onNavigate }: Props): JSX.Element {
         </div>
       </div>
       <div className="settings-content">
-        <GuideContent onNavigate={onNavigate} />
+        <GuideContent onNavigate={onNavigate} interfaceMode={interfaceMode} />
       </div>
     </>
   )

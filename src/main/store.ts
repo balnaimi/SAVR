@@ -29,6 +29,7 @@ export const DEFAULT_GENERAL: GeneralSettings = {
 
 export const DEFAULT_SETTINGS: StoredSettings = {
   language: 'en',
+  interfaceMode: 'simple',
   general: DEFAULT_GENERAL
 }
 
@@ -63,8 +64,17 @@ const DEFAULT_REPOSITORY_ID = 'default'
 
 export async function loadSettings(): Promise<StoredSettings> {
   const parsed = await readJson<Partial<StoredSettings>>(SETTINGS_FILE, {})
+  // New installations start in Simple mode. Installations with a repository keep the full
+  // interface unless the user explicitly chooses Simple, so an upgrade never hides tools.
+  const storedMode =
+    parsed.interfaceMode === 'simple' || parsed.interfaceMode === 'advanced'
+      ? parsed.interfaceMode
+      : null
+  const interfaceMode =
+    storedMode ?? ((await loadRepositories()).length > 0 ? 'advanced' : 'simple')
   return {
     language: parsed.language === 'ar' ? 'ar' : 'en',
+    interfaceMode,
     general: { ...DEFAULT_GENERAL, ...(parsed.general ?? {}) }
   }
 }

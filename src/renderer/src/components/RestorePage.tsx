@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { JobProgress, Language, Snapshot, SnapshotNode } from '../../../shared/types'
+import type {
+  InterfaceMode,
+  JobProgress,
+  Language,
+  Snapshot,
+  SnapshotNode
+} from '../../../shared/types'
 import { Icon } from '../icons'
 import { formatBytes, formatDateTime, toSnapshotPath } from '../lib'
 import JobProgressCard from './JobProgressCard'
@@ -11,6 +17,7 @@ interface Props {
   language: Language
   notify: (message: string) => void
   preselected: string | null
+  interfaceMode: InterfaceMode
   progress: JobProgress | null
   progressSetName?: string
   onCancel: (jobId: string) => void
@@ -41,12 +48,14 @@ export default function RestorePage({
   language,
   notify,
   preselected,
+  interfaceMode,
   progress,
   progressSetName,
   onCancel,
   refreshToken
 }: Props) {
   const { t } = useTranslation()
+  const simple = interfaceMode === 'simple'
   const [snapshots, setSnapshots] = useState<Snapshot[]>([])
   const [snapshotId, setSnapshotId] = useState<string>('')
   const [current, setCurrent] = useState('')
@@ -227,42 +236,44 @@ export default function RestorePage({
             </div>
           </div>
 
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="restore-overwrite">{t('restore.overwrite')}</label>
-              <select
-                id="restore-overwrite"
-                className="filter-select"
-                value={overwrite}
-                onChange={(event) => setOverwrite(event.target.value as Overwrite)}
-              >
-                <option value="always">{t('restore.overwriteAlways')}</option>
-                <option value="if-changed">{t('restore.overwriteIfChanged')}</option>
-                <option value="if-newer">{t('restore.overwriteIfNewer')}</option>
-                <option value="never">{t('restore.overwriteNever')}</option>
-              </select>
+          {!simple && (
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="restore-overwrite">{t('restore.overwrite')}</label>
+                <select
+                  id="restore-overwrite"
+                  className="filter-select"
+                  value={overwrite}
+                  onChange={(event) => setOverwrite(event.target.value as Overwrite)}
+                >
+                  <option value="always">{t('restore.overwriteAlways')}</option>
+                  <option value="if-changed">{t('restore.overwriteIfChanged')}</option>
+                  <option value="if-newer">{t('restore.overwriteIfNewer')}</option>
+                  <option value="never">{t('restore.overwriteNever')}</option>
+                </select>
+              </div>
+              <div className="field">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={dryRun}
+                    onChange={(event) => setDryRun(event.target.checked)}
+                  />
+                  {t('restore.dryRun')}
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={keepReplaced}
+                    disabled={dryRun}
+                    onChange={(event) => setKeepReplaced(event.target.checked)}
+                  />
+                  {t('restore.keepReplaced')}
+                </label>
+                <div className="hint">{t('restore.keepReplacedHint')}</div>
+              </div>
             </div>
-            <div className="field">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={dryRun}
-                  onChange={(event) => setDryRun(event.target.checked)}
-                />
-                {t('restore.dryRun')}
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={keepReplaced}
-                  disabled={dryRun}
-                  onChange={(event) => setKeepReplaced(event.target.checked)}
-                />
-                {t('restore.keepReplaced')}
-              </label>
-              <div className="hint">{t('restore.keepReplacedHint')}</div>
-            </div>
-          </div>
+          )}
 
           <div className="toolbar-row">
             <button
@@ -288,6 +299,7 @@ export default function RestorePage({
               </span>
             )}
           </div>
+          {simple && <div className="hint">{t('restore.simpleHint')}</div>}
         </div>
 
         <div className="card">

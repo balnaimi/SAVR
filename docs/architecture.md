@@ -251,6 +251,24 @@ troubleshooting, settings, and backup habits. `GuidePage.tsx` places it in the m
 `SetupPage.tsx` opens the same content in a dialog before a repository exists. When the guide is
 rendered during setup, page shortcuts are hidden. All guide copy lives in the two app locale files.
 
+## Interface modes
+
+`Settings.interfaceMode` is either `simple` or `advanced` and is persisted in `settings.json`.
+Fresh installations without a repository start in `simple`. Existing installations with a
+repository default to `advanced` when the setting is missing, so an upgrade does not hide tools.
+The first-run setup persists the chosen mode before it creates the repository.
+
+Simple mode keeps Home, Backup sets, Snapshots, Restore, Health, Guide, and Settings. It hides
+Browse and Activity, simplifies the Home dashboard and backup-set editor, hides snapshot browsing,
+deletion, and retention, exposes only the default restore behavior, keeps Health checks and restore
+drills without maintenance or retention, hides advanced Settings and setup fields, and removes
+guide shortcuts to hidden pages. Health and settings still show the essentials. Advanced mode
+renders the complete interface. If the current page becomes hidden, the app returns to Home.
+
+Switching modes only changes what the renderer shows. Backups, schedules, passwords, repository
+configuration, and all hidden settings remain untouched. The mode switch is available in the
+sidebar, the Settings mode card, and the first-run screen.
+
 ## Build and packaging
 
 `electron-vite` produces:
@@ -275,7 +293,8 @@ present, and compares the packaged restic binary with `vendor/restic`.
 
 - Unit tests run with Vitest and cover the engine, filters, restic arguments and parsing, restore
   safety, restore drills, maintenance storage, scheduling, IPC wiring, locales, the website, and
-  localization boundaries, plus update checksum and streaming-download behavior.
+  localization boundaries, plus update checksum and streaming-download behavior and interface mode
+  defaults and controls.
 - `npm run test:integration` creates a real restic repository and exercises scanning, backup
   selection, progress totals, deduplication, scheduled checks, restore drills, and retention.
 - `npm run test:e2e` launches the built Electron app through Playwright and verifies English

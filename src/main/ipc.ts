@@ -79,6 +79,15 @@ function registerIpc(): void {
     await saveSettings(next)
   })
 
+  handle('settings:setInterfaceMode', async (mode: StoredSettings['interfaceMode']) => {
+    const settings = await loadSettings()
+    const next: StoredSettings = {
+      ...settings,
+      interfaceMode: mode === 'simple' ? 'simple' : 'advanced'
+    }
+    await saveSettings(next)
+  })
+
   handle('settings:setGeneral', async (general: Partial<StoredSettings['general']>) => {
     const settings = await loadSettings()
     const next: StoredSettings = {

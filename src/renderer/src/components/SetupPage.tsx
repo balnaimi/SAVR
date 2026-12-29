@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Language, RepositoryConfig } from '../../../shared/types'
+import type { InterfaceMode, Language, RepositoryConfig } from '../../../shared/types'
 import { Icon } from '../icons'
 import { BrandMark } from './BrandMark'
 import GuideContent from './GuideContent'
+import InterfaceModeSwitch from './InterfaceModeSwitch'
 import Modal from './Modal'
 
 interface Props {
   notify: (message: string) => void
   describe: (code: string | undefined, detail?: string) => string
   language: Language
+  interfaceMode: InterfaceMode
+  onInterfaceMode: (mode: InterfaceMode) => Promise<void>
   /** apply the chosen language to the running app */
   onLanguage: (language: Language) => Promise<void>
   onDone: (repository: RepositoryConfig) => Promise<void>
@@ -21,8 +24,17 @@ interface Props {
  * English is always the initial language. The small toggle here lets a new user switch before
  * the repository is configured; the same control is available in the sidebar afterwards.
  */
-export default function SetupPage({ notify, describe, language, onLanguage, onDone }: Props) {
+export default function SetupPage({
+  notify,
+  describe,
+  language,
+  interfaceMode,
+  onInterfaceMode,
+  onLanguage,
+  onDone
+}: Props) {
   const { t } = useTranslation()
+  const simple = interfaceMode === 'simple'
   const [kind, setKind] = useState<RepositoryConfig['kind']>('local')
   const [location, setLocation] = useState('')
   const [password, setPassword] = useState('')
@@ -49,8 +61,10 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
     if (!location.trim() || !password) return
     setBusy(true)
     try {
+      const modeResult = await window.api.setInterfaceMode(interfaceMode)
+      if (!modeResult.ok) throw new Error(describe(modeResult.error, modeResult.detail))
       const saved = await window.api.configureRepository({
-        kind,
+        kind: simple ? 'local' : kind,
         location: location.trim(),
         password,
         remember
@@ -108,19 +122,29 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
         <div className="page-title">{t('setup.title')}</div>
         <div className="page-subtitle">{t('setup.subtitle')}</div>
 
-        <div className="field">
-          <label htmlFor="setup-kind">{t('setup.kind')}</label>
-          <select
-            id="setup-kind"
-            className="filter-select"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as RepositoryConfig['kind'])}
-          >
-            <option value="local">{t('setup.kindLocal')}</option>
-            <option value="sftp">{t('setup.kindSftp')}</option>
-            <option value="rest">{t('setup.kindRest')}</option>
-          </select>
+        <div className="setup-mode">
+          <span className="setup-mode-label">{t('mode.label')}</span>
+          <InterfaceModeSwitch mode={interfaceMode} onChange={onInterfaceMode} disabled={busy} />
         </div>
+        <div className="setup-mode-hint">
+          {simple ? t('mode.setupSimpleHint') : t('mode.setupAdvancedHint')}
+        </div>
+
+        {!simple && (
+          <div className="field">
+            <label htmlFor="setup-kind">{t('setup.kind')}</label>
+            <select
+              id="setup-kind"
+              className="filter-select"
+              value={kind}
+              onChange={(event) => setKind(event.target.value as RepositoryConfig['kind'])}
+            >
+              <option value="local">{t('setup.kindLocal')}</option>
+              <option value="sftp">{t('setup.kindSftp')}</option>
+              <option value="rest">{t('setup.kindRest')}</option>
+            </select>
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor="setup-location">{t('setup.location')}</label>
@@ -156,7 +180,11 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
             checked={remember}
             onChange={(event) => setRemember(event.target.checked)}
           />
-          {keyringAvailable ? t('setup.remember') : t('setup.rememberFile')}
+          {simple
+            ? t('setup.rememberSimple')
+            : keyringAvailable
+              ? t('setup.remember')
+              : t('setup.rememberFile')}
         </label>
 
         <div className="toolbar-row setup-actions">
@@ -168,14 +196,16 @@ export default function SetupPage({ notify, describe, language, onLanguage, onDo
             <Icon name="plus" size={16} />
             {busy ? t('setup.saving') : t('setup.create')}
           </button>
-          <button
-            className="btn btn-secondary"
-            disabled={busy || !location.trim() || !password}
-            onClick={() => void configure(false)}
-          >
-            <Icon name="database" size={16} />
-            {t('setup.useExisting')}
-          </button>
+          {!simple && (
+            <button
+              className="btn btn-secondary"
+              disabled={busy || !location.trim() || !password}
+              onClick={() => void configure(false)}
+            >
+              <Icon name="database" size={16} />
+              {t('setup.useExisting')}
+            </button>
+          )}
         </div>
       </div>
       {showGuide && (

@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import GuideContent from '../src/renderer/src/components/GuideContent'
 import i18n from '../src/renderer/src/i18n'
 import type { Page } from '../src/renderer/src/components/Sidebar'
+import type { InterfaceMode } from '../src/shared/types'
 import ar from '../src/renderer/src/locales/ar'
 
-function renderGuide(onNavigate?: (page: Page) => void) {
+function renderGuide(onNavigate?: (page: Page) => void, interfaceMode: InterfaceMode = 'advanced') {
   return render(
     <I18nextProvider i18n={i18n}>
-      <GuideContent onNavigate={onNavigate} />
+      <GuideContent onNavigate={onNavigate} interfaceMode={interfaceMode} />
     </I18nextProvider>
   )
 }
@@ -46,5 +47,17 @@ describe('GuideContent', () => {
     renderGuide()
     expect(screen.getByText(ar.guide.startTitle, { exact: true })).toBeTruthy()
     expect(screen.getByText(ar.guide.setsTitle, { exact: true })).toBeTruthy()
+  })
+
+  it('hides shortcuts to advanced-only pages in Simple mode', () => {
+    renderGuide(vi.fn(), 'advanced')
+    expect(screen.queryByRole('button', { name: 'Open Activity', hidden: true })).not.toBeNull()
+
+    cleanup()
+    renderGuide(vi.fn(), 'simple')
+    expect(screen.queryByRole('button', { name: 'Open Activity', hidden: true })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Choose interface mode', hidden: true })
+    ).not.toBeNull()
   })
 })

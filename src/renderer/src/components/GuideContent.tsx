@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { JSX } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { InterfaceMode } from '../../../shared/types'
 import { Icon, type IconName } from '../icons'
-import type { Page } from './Sidebar'
+import { pageVisibleInMode, type Page } from './Sidebar'
 
 interface QuickStep {
   title: string
@@ -30,9 +31,15 @@ interface GuideSectionProps {
   section: GuideSectionData
   defaultOpen: boolean
   onNavigate?: (page: Page) => void
+  interfaceMode: InterfaceMode
 }
 
-function GuideSection({ section, defaultOpen, onNavigate }: GuideSectionProps): JSX.Element {
+function GuideSection({
+  section,
+  defaultOpen,
+  onNavigate,
+  interfaceMode
+}: GuideSectionProps): JSX.Element {
   const [open, setOpen] = useState(defaultOpen)
   const action = section.action
 
@@ -66,7 +73,7 @@ function GuideSection({ section, defaultOpen, onNavigate }: GuideSectionProps): 
             <div>{section.note}</div>
           </div>
         )}
-        {onNavigate && action && (
+        {onNavigate && action && pageVisibleInMode(action.page, interfaceMode) && (
           <button
             className="btn btn-secondary btn-sm guide-action"
             onClick={() => onNavigate(action.page)}
@@ -82,9 +89,13 @@ function GuideSection({ section, defaultOpen, onNavigate }: GuideSectionProps): 
 interface Props {
   /** When omitted (for example inside the first-run dialog), page shortcuts are hidden. */
   onNavigate?: (page: Page) => void
+  interfaceMode?: InterfaceMode
 }
 
-export default function GuideContent({ onNavigate }: Props): JSX.Element {
+export default function GuideContent({
+  onNavigate,
+  interfaceMode = 'advanced'
+}: Props): JSX.Element {
   const { t } = useTranslation()
 
   const quickSteps: QuickStep[] = [
@@ -221,6 +232,15 @@ export default function GuideContent({ onNavigate }: Props): JSX.Element {
       action: { label: t('guide.settingsAction'), page: 'settings' }
     },
     {
+      id: 'modes',
+      icon: 'settings',
+      title: t('guide.modesTitle'),
+      intro: t('guide.modesIntro'),
+      steps: [t('guide.modesStep1'), t('guide.modesStep2'), t('guide.modesStep3')],
+      note: t('guide.modesNote'),
+      action: { label: t('guide.modesAction'), page: 'settings' }
+    },
+    {
       id: 'habits',
       icon: 'check-circle',
       title: t('guide.habitsTitle'),
@@ -246,14 +266,17 @@ export default function GuideContent({ onNavigate }: Props): JSX.Element {
                 <div className="guide-step-title">{step.title}</div>
               </div>
               <p>{step.body}</p>
-              {onNavigate && step.action && step.page && (
-                <button
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => onNavigate(step.page as Page)}
-                >
-                  {step.action}
-                </button>
-              )}
+              {onNavigate &&
+                step.action &&
+                step.page &&
+                pageVisibleInMode(step.page, interfaceMode) && (
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onNavigate(step.page as Page)}
+                  >
+                    {step.action}
+                  </button>
+                )}
             </div>
           ))}
         </div>
@@ -265,6 +288,7 @@ export default function GuideContent({ onNavigate }: Props): JSX.Element {
           section={section}
           defaultOpen={index === 0}
           onNavigate={onNavigate}
+          interfaceMode={interfaceMode}
         />
       ))}
     </div>

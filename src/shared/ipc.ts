@@ -14,6 +14,7 @@ export interface Result<T> {
 export const CHANNELS = {
   appGetState: 'app:getState',
   settingsSetLanguage: 'settings:setLanguage',
+  settingsSetInterfaceMode: 'settings:setInterfaceMode',
   settingsSetGeneral: 'settings:setGeneral',
   clipboardWrite: 'clipboard:write',
   updatesCheck: 'updates:check',

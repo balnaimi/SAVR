@@ -17,6 +17,18 @@ a release.
 
 ## [Unreleased]
 
+### Added
+
+- **Simple and Advanced interface modes**. Simple mode keeps the core workflow and safe defaults:
+  Home, backup sets, snapshots, restore, basic health checks, the guide, and settings. Advanced
+  mode reveals Browse and Activity, plus file-type filters, compression, retention, repository
+  management, mirroring, imports, and maintenance.
+- New installations start in Simple mode. Existing installations that already have a repository
+  stay in Advanced mode until the user chooses otherwise. Switching modes is available from the
+  sidebar, Settings, and the first-run screen; it persists and never changes backups, passwords,
+  or schedules.
+- The in-app guide and website explain both modes.
+
 ## [2.3.1] - 2026-12-26
 
 ### Changed

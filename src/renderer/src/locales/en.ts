@@ -19,6 +19,24 @@ export default {
     arabic: 'Arabic',
     english: 'English'
   },
+  mode: {
+    label: 'Interface mode',
+    simple: 'Simple',
+    advanced: 'Advanced',
+    simpleDesc:
+      'Just the essentials: back up your folders, check they are safe, and restore files.',
+    advancedDesc:
+      'Full control: file filters, compression, retention, repository tools, activity, and maintenance.',
+    settingsTitle: 'Interface mode',
+    settingsDesc:
+      'Choose how much of SAVR you see. Switching modes never deletes or resets your backups, passwords, or schedules.',
+    setupSimpleHint:
+      'Simple setup creates a local repository with safe defaults. Switch to Advanced for remote repositories, existing repositories, and every setup option.',
+    setupAdvancedHint:
+      'Advanced setup includes SFTP, REST servers, and opening an existing restic repository.',
+    simpleActivated: 'Simple mode enabled',
+    advancedActivated: 'Advanced mode enabled'
+  },
   // Shared standard strings — keep in sync across apps; do not remove.
   common: {
     actions: 'Actions',
@@ -135,6 +153,7 @@ export default {
       'This password encrypts the repository. If you lose it, the backups cannot be recovered.',
     remember: 'Remember the password in the system keyring',
     rememberFile: 'Remember the password in a private local file (mode 0600)',
+    rememberSimple: 'Remember the password on this device',
     create: 'Create repository',
     useExisting: 'Use an existing repository',
     saving: 'Working...'
@@ -297,6 +316,7 @@ export default {
     keepReplaced: 'Move existing files aside before overwriting',
     keepReplacedHint:
       'They are moved into .savr-replaced/ inside the restore target, keeping the folder layout, so a mistaken restore is recoverable.',
+    simpleHint: 'Existing files are moved aside before they are replaced, never deleted.',
     replacedSummary: '{{count}} files ({{size}}) will be moved aside.',
     dryRun: 'Dry run (do not write anything)',
     start: 'Start restore',
@@ -313,6 +333,7 @@ export default {
   health: {
     title: 'Health',
     subtitle: 'Verify the repository, test restores, and schedule maintenance.',
+    simpleSubtitle: 'Check that your backups are healthy and that a test restore works.',
     check: 'Check repository',
     checkWithData: 'Check and verify 5% of the data',
     checking: 'Checking...',
@@ -503,6 +524,17 @@ export default {
     settingsNote:
       'SAVR stores configuration, schedules, and logs on this machine. Repository data remains in standard restic format, so you can inspect it with restic too.',
     settingsAction: 'Open settings',
+    modesTitle: 'Simple and Advanced modes',
+    modesIntro: 'SAVR can show only the essentials or every available tool.',
+    modesStep1:
+      'Simple mode keeps the core workflow: Home, backup sets, snapshots, restore, basic health checks, the guide, and settings.',
+    modesStep2:
+      'Advanced mode adds Browse and Activity, plus file-type filters, compression, retention, repository management, mirroring, imports, and scheduled maintenance.',
+    modesStep3:
+      'Switch modes from the bottom of the sidebar, the Settings page, or the first-run screen. Your choice is remembered.',
+    modesNote:
+      'Changing modes only changes what you see. Backups, schedules, passwords, and repository settings stay untouched.',
+    modesAction: 'Choose interface mode',
     habitsTitle: 'Reliable backup habits',
     habitsIntro: 'A backup is only useful when you can restore it.',
     habit1: 'Keep the repository on a different disk or server from the files you are protecting.',
@@ -659,6 +691,7 @@ export default {
     hour: 'Hour',
     minute: 'Minute',
     hint: 'Schedules run through systemd, so they work while the app is closed. A run missed while the machine was off starts as soon as it is back.',
+    simpleHint: 'Automatic backups run in the background, even while the SAVR window is closed.',
     applied: 'Schedule applied',
     removed: 'Schedule removed',
     active: 'Active',

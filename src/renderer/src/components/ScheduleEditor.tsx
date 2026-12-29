@@ -10,6 +10,7 @@ interface Props {
   setId: string | null
   notify: (message: string) => void
   onChange: (schedule: ScheduleSpec) => void
+  simple?: boolean
 }
 
 const WEEKDAYS: Array<NonNullable<ScheduleSpec['weekday']>> = [
@@ -29,10 +30,30 @@ const WEEKDAYS: Array<NonNullable<ScheduleSpec['weekday']>> = [
  * only installed once the set has been saved, which is why the status panel is hidden for a
  * brand new set.
  */
-export default function ScheduleEditor({ schedule, setId, notify, onChange }: Props) {
+export default function ScheduleEditor({
+  schedule,
+  setId,
+  notify,
+  onChange,
+  simple = false
+}: Props) {
   const { t } = useTranslation()
   const [state, setState] = useState<ScheduleState | null>(null)
   const [busy, setBusy] = useState(false)
+  const kindLabels: Record<ScheduleSpec['kind'], string> = {
+    off: t('schedule.off'),
+    hourly: t('schedule.hourly'),
+    daily: t('schedule.daily'),
+    weekly: t('schedule.weekly'),
+    custom: t('schedule.custom')
+  }
+  const allKinds: ScheduleSpec['kind'][] = ['off', 'hourly', 'daily', 'weekly', 'custom']
+  const simpleKinds: ScheduleSpec['kind'][] = ['off', 'daily', 'weekly']
+  const availableKinds = simple
+    ? simpleKinds.includes(schedule.kind)
+      ? simpleKinds
+      : [...simpleKinds, schedule.kind]
+    : allKinds
 
   useEffect(() => {
     if (!setId) {
@@ -78,11 +99,11 @@ export default function ScheduleEditor({ schedule, setId, notify, onChange }: Pr
             void apply({ ...schedule, kind })
           }}
         >
-          <option value="off">{t('schedule.off')}</option>
-          <option value="hourly">{t('schedule.hourly')}</option>
-          <option value="daily">{t('schedule.daily')}</option>
-          <option value="weekly">{t('schedule.weekly')}</option>
-          <option value="custom">{t('schedule.custom')}</option>
+          {availableKinds.map((kind) => (
+            <option key={kind} value={kind}>
+              {kindLabels[kind]}
+            </option>
+          ))}
         </select>
 
         {schedule.kind === 'weekly' && (
@@ -143,7 +164,7 @@ export default function ScheduleEditor({ schedule, setId, notify, onChange }: Pr
         {busy && <span className="muted small">{t('setup.saving')}</span>}
       </div>
 
-      <div className="hint">{t('schedule.hint')}</div>
+      <div className="hint">{simple ? t('schedule.simpleHint') : t('schedule.hint')}</div>
 
       {setId && state && (
         <div className="schedule-status">
@@ -166,7 +187,7 @@ export default function ScheduleEditor({ schedule, setId, notify, onChange }: Pr
           ) : (
             <span className="badge slate">{t('schedule.none')}</span>
           )}
-          {state.detail && <span className="muted small">{state.detail}</span>}
+          {!simple && state.detail && <span className="muted small">{state.detail}</span>}
         </div>
       )}
     </div>

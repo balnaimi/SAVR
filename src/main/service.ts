@@ -164,6 +164,7 @@ export async function getState(): Promise<AppState> {
   return {
     settings: {
       language: settings.language,
+      interfaceMode: settings.interfaceMode,
       general: settings.general
     },
     version: app.getVersion(),

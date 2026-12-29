@@ -2,6 +2,8 @@ export type Language = 'ar' | 'en'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
+export type InterfaceMode = 'simple' | 'advanced'
+
 // ---------------------------------------------------------------------------
 // Repository
 // ---------------------------------------------------------------------------
@@ -469,6 +471,8 @@ export interface GeneralSettings {
 
 export interface Settings {
   language: Language
+  /** how much of the app the renderer exposes; advanced reveals every tool */
+  interfaceMode: InterfaceMode
   general: GeneralSettings
 }
 

@@ -90,6 +90,7 @@ describe('IPC argument passing', () => {
   it('registers the expected channels', async () => {
     await registerIpc()
     expect(invokeHandlers.has('settings:setLanguage')).toBe(true)
+    expect(invokeHandlers.has('settings:setInterfaceMode')).toBe(true)
     expect(invokeHandlers.has('settings:setGeneral')).toBe(true)
     expect(invokeHandlers.has('clipboard:write')).toBe(true)
     expect(invokeHandlers.has('drill:run')).toBe(true)
@@ -113,6 +114,21 @@ describe('IPC argument passing', () => {
 
     const settings = JSON.parse(await readFile(join(dataDir, 'settings.json'), 'utf8'))
     expect(settings.language).toBe('en')
+  })
+
+  it('persists the interface mode', async () => {
+    await registerIpc()
+
+    const result = await call<{ ok: boolean }>('settings:setInterfaceMode', 'advanced')
+    expect(result.ok).toBe(true)
+    expect(JSON.parse(await readFile(join(dataDir, 'settings.json'), 'utf8')).interfaceMode).toBe(
+      'advanced'
+    )
+
+    await call('settings:setInterfaceMode', 'simple')
+    expect(JSON.parse(await readFile(join(dataDir, 'settings.json'), 'utf8')).interfaceMode).toBe(
+      'simple'
+    )
   })
 
   it('switches back and forth', async () => {

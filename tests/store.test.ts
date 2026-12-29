@@ -42,7 +42,9 @@ async function exists(path: string): Promise<boolean> {
 
 describe('default language', () => {
   it('defaults to English when no settings file exists', async () => {
-    expect((await loadSettings()).language).toBe('en')
+    const settings = await loadSettings()
+    expect(settings.language).toBe('en')
+    expect(settings.interfaceMode).toBe('simple')
   })
 
   it('stores an explicit language choice', async () => {
@@ -61,6 +63,33 @@ describe('default language', () => {
     const after = await loadSettings()
     expect(after.language).toBe('ar')
     expect(after.general.historyLimit).toBeGreaterThan(0)
+  })
+
+  it('keeps existing installations with a repository in Advanced mode', async () => {
+    await saveRepository({
+      id: 'default',
+      name: 'Existing backup',
+      kind: 'local',
+      location: '/mnt/existing-repo',
+      initialized: true,
+      hasPassword: false
+    })
+    expect((await loadSettings()).interfaceMode).toBe('advanced')
+  })
+
+  it('lets an existing repository be switched to Simple explicitly', async () => {
+    await saveRepository({
+      id: 'default',
+      name: 'Existing backup',
+      kind: 'local',
+      location: '/mnt/existing-repo',
+      initialized: true,
+      hasPassword: false
+    })
+    const settings = await loadSettings()
+    expect(settings.interfaceMode).toBe('advanced')
+    await saveSettings({ ...settings, interfaceMode: 'simple' })
+    expect((await loadSettings()).interfaceMode).toBe('simple')
   })
 })
 

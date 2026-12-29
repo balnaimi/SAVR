@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type {
   BackupSet,
   FileCategory,
+  InterfaceMode,
   RepositoryConfig,
   FilterRules,
   JobProgress,
@@ -54,6 +55,7 @@ interface Props {
   >
   repositories: RepositoryConfig[]
   activeRepositoryId: string | null
+  interfaceMode: InterfaceMode
   onCancel: (jobId: string) => void
 }
 
@@ -94,12 +96,18 @@ function statusTone(status: { stale: boolean; lastStatus: string | null } | unde
   }
 }
 
-function newDraft(defaultRepoId: string): DraftState {
+function newDraft(defaultRepoId: string, interfaceMode: InterfaceMode): DraftState {
+  const rules: FilterRules = {
+    ...DEFAULT_RULES,
+    excludeDirs: [...DEFAULT_RULES.excludeDirs]
+  }
+  // Simple mode should protect everything in the chosen folders by default.
+  if (interfaceMode === 'simple') rules.mode = 'all'
   return {
     id: null,
     name: '',
     roots: [],
-    rules: { ...DEFAULT_RULES, excludeDirs: [...DEFAULT_RULES.excludeDirs] },
+    rules,
     schedule: { ...DEFAULT_SCHEDULE },
     repoId: defaultRepoId,
     compression: '',
@@ -146,16 +154,18 @@ export default function SetsPage({
   statuses,
   repositories,
   activeRepositoryId,
+  interfaceMode,
   onCancel
 }: Props) {
   const { t } = useTranslation()
+  const simple = interfaceMode === 'simple'
   const defaultRepoId = activeRepositoryId ?? repositories[0]?.id ?? ''
   const [draft, setDraft] = useState<DraftState | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<BackupSet | null>(null)
   const [dismissedResult, setDismissedResult] = useState<string | null>(null)
 
-  const openNew = (): void => setDraft(newDraft(defaultRepoId))
+  const openNew = (): void => setDraft(newDraft(defaultRepoId, interfaceMode))
   const openEdit = (set: BackupSet): void => setDraft(draftFromSet(set, defaultRepoId))
 
   const save = async (): Promise<void> => {
@@ -275,8 +285,8 @@ export default function SetsPage({
               <thead>
                 <tr>
                   <th>{t('common.name')}</th>
-                  <th>{t('sets.roots')}</th>
-                  <th>{t('sets.rules')}</th>
+                  {!simple && <th>{t('sets.roots')}</th>}
+                  {!simple && <th>{t('sets.rules')}</th>}
                   <th>{t('sets.status')}</th>
                   <th>{t('sets.lastRun')}</th>
                   <th className="right">{t('common.actions')}</th>
@@ -286,34 +296,38 @@ export default function SetsPage({
                 {sets.map((set) => (
                   <tr key={set.id}>
                     <td className="cell-name">{set.name}</td>
-                    <td className="cell-mono">
-                      {set.roots.length === 0
-                        ? t('sets.noRoots')
-                        : set.roots.map((root) => (
-                            <div key={root} title={root}>
-                              {root}
-                            </div>
-                          ))}
-                    </td>
-                    <td>
-                      {set.rules.mode === 'all' ? (
-                        <span className="badge slate">{t('sets.scopeAll')}</span>
-                      ) : (
-                        <span className="chip-row">
-                          {set.rules.categories.map((category) => (
-                            <span className="chip chip-static" key={category}>
-                              <Icon name={CATEGORY_ICON[category]} size={13} />
-                              {t(`categories.${category}`)}
-                            </span>
-                          ))}
-                          {set.rules.extensions.length > 0 && (
-                            <span className="chip chip-static mono">
-                              +{set.rules.extensions.length}
+                    {!simple && (
+                      <>
+                        <td className="cell-mono">
+                          {set.roots.length === 0
+                            ? t('sets.noRoots')
+                            : set.roots.map((root) => (
+                                <div key={root} title={root}>
+                                  {root}
+                                </div>
+                              ))}
+                        </td>
+                        <td>
+                          {set.rules.mode === 'all' ? (
+                            <span className="badge slate">{t('sets.scopeAll')}</span>
+                          ) : (
+                            <span className="chip-row">
+                              {set.rules.categories.map((category) => (
+                                <span className="chip chip-static" key={category}>
+                                  <Icon name={CATEGORY_ICON[category]} size={13} />
+                                  {t(`categories.${category}`)}
+                                </span>
+                              ))}
+                              {set.rules.extensions.length > 0 && (
+                                <span className="chip chip-static mono">
+                                  +{set.rules.extensions.length}
+                                </span>
+                              )}
                             </span>
                           )}
-                        </span>
-                      )}
-                    </td>
+                        </td>
+                      </>
+                    )}
                     <td>
                       <span className={'badge ' + statusTone(statuses[set.id])}>
                         {t(`sets.status_${statusKey(statuses[set.id])}`)}
@@ -363,6 +377,7 @@ export default function SetsPage({
           saving={saving}
           notify={notify}
           repositories={repositories}
+          simple={simple}
         />
       )}
 
@@ -400,6 +415,7 @@ interface EditorProps {
   saving: boolean
   notify: (message: string) => void
   repositories: RepositoryConfig[]
+  simple: boolean
 }
 
 function SetEditor({
@@ -409,7 +425,8 @@ function SetEditor({
   onSave,
   saving,
   notify,
-  repositories
+  repositories,
+  simple
 }: EditorProps) {
   const { t } = useTranslation()
   const [advanced, setAdvanced] = useState(false)
@@ -527,23 +544,25 @@ function SetEditor({
         </>
       }
     >
-      <div className="field">
-        <label htmlFor="set-repo">{t('sets.repository')}</label>
-        <select
-          id="set-repo"
-          className="filter-select"
-          value={draft.repoId}
-          onChange={(event) => setDraft({ ...draft, repoId: event.target.value })}
-          disabled={repositories.length <= 1}
-        >
-          {repositories.map((repository) => (
-            <option key={repository.id} value={repository.id}>
-              {repository.name} — {repository.location}
-            </option>
-          ))}
-        </select>
-        <div className="hint">{t('sets.repositoryHint')}</div>
-      </div>
+      {(!simple || repositories.length > 1) && (
+        <div className="field">
+          <label htmlFor="set-repo">{t('sets.repository')}</label>
+          <select
+            id="set-repo"
+            className="filter-select"
+            value={draft.repoId}
+            onChange={(event) => setDraft({ ...draft, repoId: event.target.value })}
+            disabled={repositories.length <= 1}
+          >
+            {repositories.map((repository) => (
+              <option key={repository.id} value={repository.id}>
+                {repository.name} — {repository.location}
+              </option>
+            ))}
+          </select>
+          <div className="hint">{t('sets.repositoryHint')}</div>
+        </div>
+      )}
 
       <div className="field">
         <label htmlFor="set-name">{t('sets.name')}</label>
@@ -634,156 +653,160 @@ function SetEditor({
         </div>
       )}
 
-      <div className="check-list">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!draft.rules.excludeHidden}
-            onChange={(event) => patchRules({ excludeHidden: !event.target.checked })}
-          />
-          {t('sets.includeHidden')}
-        </label>
-        <div className="hint check-hint">{t('sets.includeHiddenHint')}</div>
-      </div>
-
-      {draft.rules.mode === 'categories' && (
-        <div className="check-list">
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={draft.rules.detectByContent}
-              onChange={(event) => patchRules({ detectByContent: event.target.checked })}
-            />
-            {t('sets.detectByContent')}
-          </label>
-          <div className="hint check-hint">{t('sets.detectByContentHint')}</div>
-        </div>
-      )}
-
-      {draft.rules.mode === 'categories' && (
-        <div className="form-row">
-          <div className="field">
-            <label htmlFor="set-ext">{t('sets.extraExtensions')}</label>
-            <input
-              id="set-ext"
-              type="text"
-              value={extensionsText}
-              placeholder="raf, psd"
-              onChange={(event) => setExtensionsText(event.target.value)}
-            />
-            <div className="hint">{t('sets.extraExtensionsHint')}</div>
-          </div>
-          <div className="field">
-            <label htmlFor="set-excluded-ext">{t('sets.excludedExtensions')}</label>
-            <input
-              id="set-excluded-ext"
-              type="text"
-              value={excludedText}
-              placeholder="tmp, part"
-              onChange={(event) => setExcludedText(event.target.value)}
-            />
-            <div className="hint">{t('sets.excludedExtensionsHint')}</div>
-          </div>
-        </div>
-      )}
-
-      <div className="field">
-        <button className="btn btn-ghost btn-sm" onClick={() => setAdvanced((value) => !value)}>
-          <Icon name={advanced ? 'chevron-up' : 'chevron-down'} size={14} />
-          {t('sets.advanced')}
-        </button>
-      </div>
-
-      {advanced && (
+      {!simple && (
         <>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="set-dirs">{t('sets.excludeDirs')}</label>
-              <input
-                id="set-dirs"
-                type="text"
-                value={dirsText}
-                onChange={(event) => setDirsText(event.target.value)}
-              />
-              <div className="hint">{t('sets.excludeDirsHint')}</div>
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="set-max">{t('sets.maxSize')}</label>
-              <input
-                id="set-max"
-                type="number"
-                min="0"
-                value={maxSizeMb}
-                onChange={(event) => setMaxSizeMb(event.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="set-min">{t('sets.minSize')}</label>
-              <input
-                id="set-min"
-                type="number"
-                min="0"
-                value={minSizeKb}
-                onChange={(event) => setMinSizeKb(event.target.value)}
-              />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="set-age">{t('sets.maxAge')}</label>
-              <input
-                id="set-age"
-                type="number"
-                min="0"
-                value={maxAgeDays}
-                onChange={(event) => setMaxAgeDays(event.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="set-compression">{t('sets.compression')}</label>
-              <select
-                id="set-compression"
-                className="filter-select"
-                value={draft.compression}
-                onChange={(event) => setDraft({ ...draft, compression: event.target.value })}
-              >
-                <option value="">{t('sets.compressionAuto')}</option>
-                <option value="off">{t('sets.compressionOff')}</option>
-                <option value="fastest">{t('sets.compressionFastest')}</option>
-                <option value="better">{t('sets.compressionBetter')}</option>
-                <option value="max">{t('sets.compressionMax')}</option>
-              </select>
-              <div className="hint">{t('sets.compressionHint')}</div>
-            </div>
-          </div>
           <div className="check-list">
             <label className="check">
               <input
                 type="checkbox"
-                checked={draft.rules.excludeSymlinks}
-                onChange={(event) => patchRules({ excludeSymlinks: event.target.checked })}
+                checked={!draft.rules.excludeHidden}
+                onChange={(event) => patchRules({ excludeHidden: !event.target.checked })}
               />
-              {t('sets.excludeSymlinks')}
+              {t('sets.includeHidden')}
             </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.rules.oneFileSystem}
-                onChange={(event) => patchRules({ oneFileSystem: event.target.checked })}
-              />
-              {t('sets.oneFileSystem')}
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.rules.excludeCaches}
-                onChange={(event) => patchRules({ excludeCaches: event.target.checked })}
-              />
-              {t('sets.excludeCaches')}
-            </label>
+            <div className="hint check-hint">{t('sets.includeHiddenHint')}</div>
           </div>
+
+          {draft.rules.mode === 'categories' && (
+            <div className="check-list">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.rules.detectByContent}
+                  onChange={(event) => patchRules({ detectByContent: event.target.checked })}
+                />
+                {t('sets.detectByContent')}
+              </label>
+              <div className="hint check-hint">{t('sets.detectByContentHint')}</div>
+            </div>
+          )}
+
+          {draft.rules.mode === 'categories' && (
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="set-ext">{t('sets.extraExtensions')}</label>
+                <input
+                  id="set-ext"
+                  type="text"
+                  value={extensionsText}
+                  placeholder="raf, psd"
+                  onChange={(event) => setExtensionsText(event.target.value)}
+                />
+                <div className="hint">{t('sets.extraExtensionsHint')}</div>
+              </div>
+              <div className="field">
+                <label htmlFor="set-excluded-ext">{t('sets.excludedExtensions')}</label>
+                <input
+                  id="set-excluded-ext"
+                  type="text"
+                  value={excludedText}
+                  placeholder="tmp, part"
+                  onChange={(event) => setExcludedText(event.target.value)}
+                />
+                <div className="hint">{t('sets.excludedExtensionsHint')}</div>
+              </div>
+            </div>
+          )}
+
+          <div className="field">
+            <button className="btn btn-ghost btn-sm" onClick={() => setAdvanced((value) => !value)}>
+              <Icon name={advanced ? 'chevron-up' : 'chevron-down'} size={14} />
+              {t('sets.advanced')}
+            </button>
+          </div>
+
+          {advanced && (
+            <>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="set-dirs">{t('sets.excludeDirs')}</label>
+                  <input
+                    id="set-dirs"
+                    type="text"
+                    value={dirsText}
+                    onChange={(event) => setDirsText(event.target.value)}
+                  />
+                  <div className="hint">{t('sets.excludeDirsHint')}</div>
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="set-max">{t('sets.maxSize')}</label>
+                  <input
+                    id="set-max"
+                    type="number"
+                    min="0"
+                    value={maxSizeMb}
+                    onChange={(event) => setMaxSizeMb(event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="set-min">{t('sets.minSize')}</label>
+                  <input
+                    id="set-min"
+                    type="number"
+                    min="0"
+                    value={minSizeKb}
+                    onChange={(event) => setMinSizeKb(event.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="set-age">{t('sets.maxAge')}</label>
+                  <input
+                    id="set-age"
+                    type="number"
+                    min="0"
+                    value={maxAgeDays}
+                    onChange={(event) => setMaxAgeDays(event.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="set-compression">{t('sets.compression')}</label>
+                  <select
+                    id="set-compression"
+                    className="filter-select"
+                    value={draft.compression}
+                    onChange={(event) => setDraft({ ...draft, compression: event.target.value })}
+                  >
+                    <option value="">{t('sets.compressionAuto')}</option>
+                    <option value="off">{t('sets.compressionOff')}</option>
+                    <option value="fastest">{t('sets.compressionFastest')}</option>
+                    <option value="better">{t('sets.compressionBetter')}</option>
+                    <option value="max">{t('sets.compressionMax')}</option>
+                  </select>
+                  <div className="hint">{t('sets.compressionHint')}</div>
+                </div>
+              </div>
+              <div className="check-list">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={draft.rules.excludeSymlinks}
+                    onChange={(event) => patchRules({ excludeSymlinks: event.target.checked })}
+                  />
+                  {t('sets.excludeSymlinks')}
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={draft.rules.oneFileSystem}
+                    onChange={(event) => patchRules({ oneFileSystem: event.target.checked })}
+                  />
+                  {t('sets.oneFileSystem')}
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={draft.rules.excludeCaches}
+                    onChange={(event) => patchRules({ excludeCaches: event.target.checked })}
+                  />
+                  {t('sets.excludeCaches')}
+                </label>
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -820,7 +843,7 @@ function SetEditor({
 
         {preview && !previewing && (
           <>
-            <div className="preview-stats">
+            <div className={'preview-stats' + (simple ? ' preview-stats-simple' : '')}>
               <div>
                 <div className="stat-label">{t('common2.files')}</div>
                 <div className="stat-value small">{formatNumber(preview.files, 'en')}</div>
@@ -829,14 +852,20 @@ function SetEditor({
                 <div className="stat-label">{t('common2.size')}</div>
                 <div className="stat-value small">{formatBytes(preview.bytes)}</div>
               </div>
-              <div>
-                <div className="stat-label">{t('common2.folders')}</div>
-                <div className="stat-value small">{formatNumber(preview.directories, 'en')}</div>
-              </div>
-              <div>
-                <div className="stat-label">{t('sets.previewExcluded')}</div>
-                <div className="stat-value small">{formatNumber(excludedTotal, 'en')}</div>
-              </div>
+              {!simple && (
+                <>
+                  <div>
+                    <div className="stat-label">{t('common2.folders')}</div>
+                    <div className="stat-value small">
+                      {formatNumber(preview.directories, 'en')}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="stat-label">{t('sets.previewExcluded')}</div>
+                    <div className="stat-value small">{formatNumber(excludedTotal, 'en')}</div>
+                  </div>
+                </>
+              )}
             </div>
 
             {preview.files === 0 && (
@@ -846,7 +875,7 @@ function SetEditor({
               </div>
             )}
 
-            {preview.files > 0 && (
+            {!simple && preview.files > 0 && (
               <div className="preview-grid">
                 <div>
                   <div className="preview-heading">{t('sets.previewByCategory')}</div>
@@ -880,7 +909,7 @@ function SetEditor({
               </div>
             )}
 
-            {preview.detectedByContent > 0 && (
+            {!simple && preview.detectedByContent > 0 && (
               <div className="notice info">
                 <Icon name="info" size={16} />
                 <div>
@@ -891,25 +920,27 @@ function SetEditor({
               </div>
             )}
 
-            <div className="preview-excluded">
-              {(
-                [
-                  ['excludedExtension', preview.excluded.byExtension],
-                  ['excludedDirectory', preview.excluded.byDirectory],
-                  ['excludedSize', preview.excluded.bySize],
-                  ['excludedAge', preview.excluded.byAge],
-                  ['excludedHidden', preview.excluded.byHidden],
-                  ['excludedSymlink', preview.excluded.bySymlink],
-                  ['excludedUnreadable', preview.excluded.unreadable]
-                ] as const
-              )
-                .filter(([, count]) => count > 0)
-                .map(([key, count]) => (
-                  <span className="badge slate" key={key}>
-                    {t(`sets.${key}`)}: {formatNumber(count, 'en')}
-                  </span>
-                ))}
-            </div>
+            {!simple && (
+              <div className="preview-excluded">
+                {(
+                  [
+                    ['excludedExtension', preview.excluded.byExtension],
+                    ['excludedDirectory', preview.excluded.byDirectory],
+                    ['excludedSize', preview.excluded.bySize],
+                    ['excludedAge', preview.excluded.byAge],
+                    ['excludedHidden', preview.excluded.byHidden],
+                    ['excludedSymlink', preview.excluded.bySymlink],
+                    ['excludedUnreadable', preview.excluded.unreadable]
+                  ] as const
+                )
+                  .filter(([, count]) => count > 0)
+                  .map(([key, count]) => (
+                    <span className="badge slate" key={key}>
+                      {t(`sets.${key}`)}: {formatNumber(count, 'en')}
+                    </span>
+                  ))}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -921,50 +952,55 @@ function SetEditor({
           setId={draft.id}
           notify={notify}
           onChange={(schedule) => setDraft({ ...draft, schedule })}
+          simple={simple}
         />
       </div>
 
-      <div className="field">
-        <label>{t('sets.retention')}</label>
-        <div className="grid-4">
-          <div>
-            <div className="stat-label">{t('sets.keepLast')}</div>
-            <input
-              type="number"
-              min="0"
-              value={draft.keepLast}
-              onChange={(event) => setDraft({ ...draft, keepLast: Number(event.target.value) })}
-            />
-          </div>
-          <div>
-            <div className="stat-label">{t('sets.keepDaily')}</div>
-            <input
-              type="number"
-              min="0"
-              value={draft.keepDaily}
-              onChange={(event) => setDraft({ ...draft, keepDaily: Number(event.target.value) })}
-            />
-          </div>
-          <div>
-            <div className="stat-label">{t('sets.keepWeekly')}</div>
-            <input
-              type="number"
-              min="0"
-              value={draft.keepWeekly}
-              onChange={(event) => setDraft({ ...draft, keepWeekly: Number(event.target.value) })}
-            />
-          </div>
-          <div>
-            <div className="stat-label">{t('sets.keepMonthly')}</div>
-            <input
-              type="number"
-              min="0"
-              value={draft.keepMonthly}
-              onChange={(event) => setDraft({ ...draft, keepMonthly: Number(event.target.value) })}
-            />
+      {!simple && (
+        <div className="field">
+          <label>{t('sets.retention')}</label>
+          <div className="grid-4">
+            <div>
+              <div className="stat-label">{t('sets.keepLast')}</div>
+              <input
+                type="number"
+                min="0"
+                value={draft.keepLast}
+                onChange={(event) => setDraft({ ...draft, keepLast: Number(event.target.value) })}
+              />
+            </div>
+            <div>
+              <div className="stat-label">{t('sets.keepDaily')}</div>
+              <input
+                type="number"
+                min="0"
+                value={draft.keepDaily}
+                onChange={(event) => setDraft({ ...draft, keepDaily: Number(event.target.value) })}
+              />
+            </div>
+            <div>
+              <div className="stat-label">{t('sets.keepWeekly')}</div>
+              <input
+                type="number"
+                min="0"
+                value={draft.keepWeekly}
+                onChange={(event) => setDraft({ ...draft, keepWeekly: Number(event.target.value) })}
+              />
+            </div>
+            <div>
+              <div className="stat-label">{t('sets.keepMonthly')}</div>
+              <input
+                type="number"
+                min="0"
+                value={draft.keepMonthly}
+                onChange={(event) =>
+                  setDraft({ ...draft, keepMonthly: Number(event.target.value) })
+                }
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </Modal>
   )
 }

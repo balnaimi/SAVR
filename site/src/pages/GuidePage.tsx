@@ -25,7 +25,8 @@ const SECTIONS: Section[] = [
   { icon: 'archive', title: 'guide.openExistingTitle', body: 'guide.openExistingBody' },
   { icon: 'eye', title: 'guide.mountTitle', body: 'guide.mountBody' },
   { icon: 'clock', title: 'guide.schedulesTitle', body: 'guide.schedulesBody' },
-  { icon: 'shieldCheck', title: 'guide.retentionTitle', body: 'guide.retentionBody' }
+  { icon: 'shieldCheck', title: 'guide.retentionTitle', body: 'guide.retentionBody' },
+  { icon: 'sliders', title: 'guide.modesTitle', body: 'guide.modesBody' }
 ]
 
 const FAQ: { question: TranslationKey; answer: TranslationKey }[] = [
@@ -35,7 +36,8 @@ const FAQ: { question: TranslationKey; answer: TranslationKey }[] = [
   { question: 'guide.faq4Q', answer: 'guide.faq4A' },
   { question: 'guide.faq5Q', answer: 'guide.faq5A' },
   { question: 'guide.faq6Q', answer: 'guide.faq6A' },
-  { question: 'guide.faq7Q', answer: 'guide.faq7A' }
+  { question: 'guide.faq7Q', answer: 'guide.faq7A' },
+  { question: 'guide.faq8Q', answer: 'guide.faq8A' }
 ]
 
 export function GuidePage({ onBack }: GuidePageProps) {

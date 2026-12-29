@@ -36,6 +36,16 @@ test('starts in English and creates a restic repository', async () => {
     await expect(guideDialog.getByRole('button', { name: 'Open settings' })).toHaveCount(0)
     await guideDialog.locator('.modal-footer').getByRole('button', { name: 'Close' }).click()
 
+    const setupMode = page.locator('.setup-mode')
+    await expect(page.locator('#setup-kind')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Use an existing repository' })).toHaveCount(0)
+    await setupMode.getByRole('button', { name: 'Advanced' }).click()
+    await expect(page.locator('#setup-kind')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Use an existing repository' })).toBeVisible()
+    await setupMode.getByRole('button', { name: 'Simple' }).click()
+    await expect(page.locator('#setup-kind')).toHaveCount(0)
+    await expect(page.getByText('Simple mode enabled')).toBeHidden({ timeout: 6000 })
+
     await page.getByLabel('Repository location').fill(repository)
     await page.getByLabel('Repository password').fill('correct horse battery staple')
     await page.getByRole('button', { name: 'Create repository', exact: true }).click()
@@ -46,13 +56,31 @@ test('starts in English and creates a restic repository', async () => {
     expect(savedRepositories[0].location).toBe(repository)
     const settings = JSON.parse(await readFile(join(data, 'settings.json'), 'utf8'))
     expect(settings.language).toBe('en')
+    expect(settings.interfaceMode).toBe('simple')
     const passwordFile = (await readdir(data)).find((name) => name.startsWith('password-'))
     expect(passwordFile).toBeTruthy()
     expect((await stat(join(data, passwordFile!))).mode & 0o777).toBe(0o600)
     await access(join(repository, 'config'))
 
+    await expect(page.getByRole('button', { name: 'Browse', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Activity', exact: true })).toHaveCount(0)
+    await expect(page.getByText('Saved by dedup', { exact: true })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Backup sets', exact: true }).click()
+    await page.getByRole('button', { name: 'New backup set' }).first().click()
+    const setDialog = page.getByRole('dialog', { name: 'New backup set' })
+    await expect(setDialog.getByRole('button', { name: 'Everything' })).toHaveClass(/on/)
+    await expect(setDialog.getByRole('button', { name: 'Advanced filters' })).toHaveCount(0)
+    await expect(setDialog.getByText('Retention', { exact: true })).toHaveCount(0)
+    await expect(setDialog.getByRole('option', { name: 'Custom expression' })).toHaveCount(0)
+    await setDialog.getByRole('button', { name: 'Cancel' }).click()
+
     await page.getByRole('button', { name: 'Health' }).click()
     await expect(page.getByText('Restore drill', { exact: true })).toBeVisible()
+    await expect(page.getByText('Scheduled maintenance', { exact: true })).toHaveCount(0)
+    await page.locator('.mode-switch').getByRole('button', { name: 'Advanced' }).click()
+    await expect(page.getByText('Advanced mode enabled')).toBeHidden({ timeout: 6000 })
+    await expect(page.getByRole('button', { name: 'Activity', exact: true })).toBeVisible()
     await expect(page.getByText('Scheduled maintenance', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Run restore drill' }).click()
     await expect(
@@ -71,8 +99,20 @@ test('starts in English and creates a restic repository', async () => {
     await expect(page.getByText('Restore drill', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Settings' }).click()
+    await expect(page.getByText('Backup repositories', { exact: true })).toBeVisible()
+    await page
+      .locator('.mode-choices')
+      .getByRole('button', { name: /Just the essentials/ })
+      .click()
+    await expect(page.getByText('Simple mode enabled')).toBeHidden({ timeout: 6000 })
+    await expect(page.getByText('Backup repositories', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Repository', { exact: true })).toBeVisible()
+    await expect(page.getByText(repository, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Check for updates' }).click()
     await expect(page.getByText('SAVR is up to date.')).toBeVisible()
+    expect(JSON.parse(await readFile(join(data, 'settings.json'), 'utf8')).interfaceMode).toBe(
+      'simple'
+    )
 
     const windowShell = await app.evaluate(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0]

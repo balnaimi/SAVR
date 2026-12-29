@@ -11,6 +11,7 @@ import type {
   FilterRules,
   HealthReport,
   HistoryEntry,
+  InterfaceMode,
   JobProgressPayload,
   JobResult,
   Language,
@@ -36,6 +37,8 @@ const api = {
   getState: (): Promise<Result<AppState>> => ipcRenderer.invoke(CHANNELS.appGetState),
   setLanguage: (language: Language): Promise<Result<void>> =>
     ipcRenderer.invoke(CHANNELS.settingsSetLanguage, language),
+  setInterfaceMode: (mode: InterfaceMode): Promise<Result<void>> =>
+    ipcRenderer.invoke(CHANNELS.settingsSetInterfaceMode, mode),
   setGeneral: (general: Partial<AppState['settings']['general']>): Promise<Result<void>> =>
     ipcRenderer.invoke(CHANNELS.settingsSetGeneral, general),
   writeClipboard: (text: string): Promise<Result<void>> =>

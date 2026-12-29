@@ -100,7 +100,7 @@ const en = {
     showcaseEyebrow: 'INSIDE SAVR',
     showcaseTitle: 'Backups, clearly laid out',
     showcaseBody:
-      'Home, backup sets, snapshots, health, and history live in one focused window, with a built-in user guide.',
+      'Home, backup sets, snapshots, health, and history live in one focused window, with Simple and Advanced modes and a built-in guide.',
     showcaseSnapshotsTitle: 'Snapshots in time',
     showcaseSnapshotsCaption:
       'Browse each snapshot, restore a selection, or inspect the repository without writing anything.',
@@ -154,6 +154,9 @@ const en = {
     retentionTitle: 'Health, drills, and retention',
     retentionBody:
       'Repository checks, restore drills, maintenance schedules, retention previews, and pruning live on the Health page. Retention keeps the last, daily, weekly, and monthly snapshots you choose.',
+    modesTitle: 'Simple and Advanced modes',
+    modesBody:
+      'Simple mode shows the essential backup, verify, and restore workflow. Advanced mode adds Browse, Activity, filters, compression, retention, repository tools, and maintenance. Switch at any time; your backups and passwords stay untouched.',
     securityTitle: 'Security and recovery',
     securityPassword:
       'The repository password is the only key. SAVR can remember it in the system keyring or in a private 0600 file for scheduled runs. There is no recovery key.',
@@ -186,6 +189,9 @@ const en = {
     faq7Q: 'Will my existing restic backups work?',
     faq7A:
       'Yes. Your snapshots are stored in restic repositories. Add the repository location with Use an existing repository, and they become available.',
+    faq8Q: 'Is there a simpler interface for basic use?',
+    faq8A:
+      'Yes. Simple mode keeps the core workflow and hides advanced pages and controls. Advanced mode exposes the full toolset. Switching modes only changes what you see; backups, passwords, and schedules are never modified.',
     docsLink: 'Read the documentation',
     license: 'License',
     version: 'Version {{version}}'

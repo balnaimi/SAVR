@@ -36,6 +36,8 @@ features, or vault creation to the website.
 - The website is static and must not create or store backups.
 - The Electron app is desktop-only. Do not add mobile layouts, touch-first navigation, mobile
   viewports, responsive small-screen layouts, or mobile build targets.
+- Keep the Simple/Advanced interface split. New pages and controls need an intentional placement:
+  advanced-only tools stay hidden in Simple, and Simple must always offer a way back to Advanced.
 - Avoid adding a styling framework; use the existing CSS tokens.
 
 ## Verification

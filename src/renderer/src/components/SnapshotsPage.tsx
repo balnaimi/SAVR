@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BackupSet, JobProgress, Language, Snapshot } from '../../../shared/types'
+import type {
+  BackupSet,
+  InterfaceMode,
+  JobProgress,
+  Language,
+  Snapshot
+} from '../../../shared/types'
 import { Icon } from '../icons'
 import { formatBytes, formatDateTime, formatNumber } from '../lib'
 import Modal from './Modal'
@@ -12,6 +18,7 @@ interface Props {
   notify: (message: string) => void
   onBrowse: (snapshotId: string) => void
   onRestore: (snapshotId: string) => void
+  interfaceMode: InterfaceMode
   refreshToken: number
   progress: JobProgress | null
   progressSetName?: string
@@ -24,12 +31,14 @@ export default function SnapshotsPage({
   notify,
   onBrowse,
   onRestore,
+  interfaceMode,
   refreshToken,
   progress,
   progressSetName,
   onCancel
 }: Props) {
   const { t } = useTranslation()
+  const simple = interfaceMode === 'simple'
   const [snapshots, setSnapshots] = useState<Snapshot[]>([])
   const [loading, setLoading] = useState(true)
   const [setFilter, setSetFilter] = useState<string>('')
@@ -155,12 +164,12 @@ export default function SnapshotsPage({
             <table>
               <thead>
                 <tr>
-                  <th>{t('snapshots.id')}</th>
+                  {!simple && <th>{t('snapshots.id')}</th>}
                   <th>{t('snapshots.time')}</th>
                   <th>{t('snapshots.set')}</th>
-                  <th>{t('snapshots.files')}</th>
-                  <th>{t('snapshots.added')}</th>
-                  <th>{t('snapshots.stored')}</th>
+                  {!simple && <th>{t('snapshots.files')}</th>}
+                  {!simple && <th>{t('snapshots.added')}</th>}
+                  {!simple && <th>{t('snapshots.stored')}</th>}
                   <th className="right">{t('common.actions')}</th>
                 </tr>
               </thead>
@@ -169,50 +178,62 @@ export default function SnapshotsPage({
                   const owner = setForSnapshot(snapshot)
                   return (
                     <tr key={snapshot.id}>
-                      <td className="cell-mono" title={snapshot.id}>
-                        {snapshot.shortId}
-                      </td>
+                      {!simple && (
+                        <td className="cell-mono" title={snapshot.id}>
+                          {snapshot.shortId}
+                        </td>
+                      )}
                       <td className="cell-mono">{formatDateTime(snapshot.time, language)}</td>
                       <td className="cell-name">{owner?.name ?? '—'}</td>
-                      <td className="cell-mono">
-                        {formatNumber(snapshot.totalFilesProcessed, language)}
-                      </td>
-                      <td className="cell-mono">{formatBytes(snapshot.dataAdded)}</td>
-                      <td className="cell-mono">{formatBytes(snapshot.dataAddedPacked)}</td>
+                      {!simple && (
+                        <>
+                          <td className="cell-mono">
+                            {formatNumber(snapshot.totalFilesProcessed, language)}
+                          </td>
+                          <td className="cell-mono">{formatBytes(snapshot.dataAdded)}</td>
+                          <td className="cell-mono">{formatBytes(snapshot.dataAddedPacked)}</td>
+                        </>
+                      )}
                       <td>
                         <div className="row-actions">
+                          {!simple && (
+                            <button
+                              className="btn btn-primary btn-sm"
+                              onClick={() => onBrowse(snapshot.id)}
+                            >
+                              <Icon name="eye" size={14} />
+                              {t('snapshots.browse')}
+                            </button>
+                          )}
                           <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() => onBrowse(snapshot.id)}
-                          >
-                            <Icon name="eye" size={14} />
-                            {t('snapshots.browse')}
-                          </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
+                            className={'btn btn-sm ' + (simple ? 'btn-primary' : 'btn-secondary')}
                             onClick={() => onRestore(snapshot.id)}
                           >
                             <Icon name="download" size={14} />
                             {t('snapshots.restore')}
                           </button>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => {
-                              setRetentionIds(null)
-                              setRetentionSet(owner)
-                            }}
-                            disabled={!owner}
-                            title={t('snapshots.applyRetention')}
-                          >
-                            <Icon name="archive" size={14} />
-                          </button>
-                          <button
-                            className="btn btn-danger btn-sm"
-                            onClick={() => setConfirmForget(snapshot)}
-                            title={t('snapshots.delete')}
-                          >
-                            <Icon name="trash" size={14} />
-                          </button>
+                          {!simple && (
+                            <>
+                              <button
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => {
+                                  setRetentionIds(null)
+                                  setRetentionSet(owner)
+                                }}
+                                disabled={!owner}
+                                title={t('snapshots.applyRetention')}
+                              >
+                                <Icon name="archive" size={14} />
+                              </button>
+                              <button
+                                className="btn btn-danger btn-sm"
+                                onClick={() => setConfirmForget(snapshot)}
+                                title={t('snapshots.delete')}
+                              >
+                                <Icon name="trash" size={14} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

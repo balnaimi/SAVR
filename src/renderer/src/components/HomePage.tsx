@@ -3,6 +3,7 @@ import type {
   AppState,
   BackupSet,
   HistoryEntry,
+  InterfaceMode,
   JobProgress,
   JobResult,
   RepositoryStats
@@ -21,6 +22,7 @@ interface Props {
   lastResult: JobResult | null
   onDismissResult: () => void
   busySetId: string | null
+  interfaceMode: InterfaceMode
   statuses: Record<
     string,
     { lastSuccessAt: string | null; stale: boolean; lastStatus: string | null }
@@ -40,6 +42,7 @@ export default function HomePage({
   lastResult,
   onDismissResult,
   busySetId,
+  interfaceMode,
   statuses,
   onRun,
   onCancel,
@@ -47,6 +50,7 @@ export default function HomePage({
 }: Props) {
   const { t } = useTranslation()
   const language = state.settings.language
+  const simple = interfaceMode === 'simple'
 
   const successfulRuns = history.filter((entry) => entry.status === 'done')
   const savedPercent = dedupSavingsPercent(successfulRuns)
@@ -88,7 +92,7 @@ export default function HomePage({
         )}
       </div>
 
-      <div className="stats">
+      <div className={'stats' + (simple ? ' stats-simple' : '')}>
         <div className="stat-card">
           <div className="stat-label">{t('home.statSnapshots')}</div>
           <div className="stat-value">
@@ -99,12 +103,14 @@ export default function HomePage({
           <div className="stat-label">{t('home.statStored')}</div>
           <div className="stat-value blue">{stats ? formatBytes(stats.totalSize) : '—'}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">{t('home.statSaved')}</div>
-          <div className="stat-value green">
-            {savedPercent !== null ? `${formatNumber(savedPercent, language)}%` : '—'}
+        {!simple && (
+          <div className="stat-card">
+            <div className="stat-label">{t('home.statSaved')}</div>
+            <div className="stat-value green">
+              {savedPercent !== null ? `${formatNumber(savedPercent, language)}%` : '—'}
+            </div>
           </div>
-        </div>
+        )}
         <div className="stat-card">
           <div className="stat-label">{t('home.statSets')}</div>
           <div className="stat-value">{formatNumber(sets.length, language)}</div>
@@ -127,9 +133,12 @@ export default function HomePage({
                 ))}
               </div>
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('history')}>
-              <Icon name="activity" size={14} />
-              {t('nav.history')}
+            <button
+              className="btn btn-secondary btn-sm"
+              onClick={() => onNavigate(simple ? 'sets' : 'history')}
+            >
+              <Icon name={simple ? 'layers' : 'activity'} size={14} />
+              {simple ? t('home.goToSets') : t('nav.history')}
             </button>
           </div>
         )}
@@ -169,19 +178,25 @@ export default function HomePage({
                   <div className="label">{t('snapshots.time')}</div>
                   <div className="value mono">{formatDateTime(lastRun.finishedAt, language)}</div>
                 </div>
-                <div className="detail-item">
-                  <div className="label">{t('snapshots.files')}</div>
-                  <div className="value mono">{formatNumber(lastRun.filesProcessed, language)}</div>
-                </div>
-                <div className="detail-item">
-                  <div className="label">{t('snapshots.added')}</div>
-                  <div className="value mono">{formatBytes(lastRun.dataAdded)}</div>
-                </div>
+                {!simple && (
+                  <>
+                    <div className="detail-item">
+                      <div className="label">{t('snapshots.files')}</div>
+                      <div className="value mono">
+                        {formatNumber(lastRun.filesProcessed, language)}
+                      </div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="label">{t('snapshots.added')}</div>
+                      <div className="value mono">{formatBytes(lastRun.dataAdded)}</div>
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               <div className="hint">{t('home.never')}</div>
             )}
-            {savedPercent !== null && (
+            {!simple && savedPercent !== null && (
               <div className="notice good">
                 <Icon name="check-circle" size={16} />
                 <div>
@@ -208,9 +223,9 @@ export default function HomePage({
                     <th>{t('snapshots.time')}</th>
                     <th>{t('snapshots.set')}</th>
                     <th>{t('common.status')}</th>
-                    <th>{t('snapshots.files')}</th>
-                    <th>{t('snapshots.added')}</th>
-                    <th>{t('common2.size')}</th>
+                    {!simple && <th>{t('snapshots.files')}</th>}
+                    {!simple && <th>{t('snapshots.added')}</th>}
+                    {!simple && <th>{t('common2.size')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -232,9 +247,15 @@ export default function HomePage({
                           {t(`job.${entry.status}`)}
                         </span>
                       </td>
-                      <td className="cell-mono">{formatNumber(entry.filesProcessed, language)}</td>
-                      <td className="cell-mono">{formatBytes(entry.dataAdded)}</td>
-                      <td className="cell-mono">{formatBytes(entry.bytesProcessed)}</td>
+                      {!simple && (
+                        <>
+                          <td className="cell-mono">
+                            {formatNumber(entry.filesProcessed, language)}
+                          </td>
+                          <td className="cell-mono">{formatBytes(entry.dataAdded)}</td>
+                          <td className="cell-mono">{formatBytes(entry.bytesProcessed)}</td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>

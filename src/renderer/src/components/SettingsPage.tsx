@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AppState, BackupSet, ImportCandidate, RepositoryConfig } from '../../../shared/types'
+import type {
+  AppState,
+  BackupSet,
+  ImportCandidate,
+  InterfaceMode,
+  RepositoryConfig
+} from '../../../shared/types'
 import { Icon } from '../icons'
 import { formatBytes, formatDateTime } from '../lib'
+import InterfaceModeSwitch from './InterfaceModeSwitch'
 import Modal from './Modal'
 
 interface Props {
@@ -12,6 +19,7 @@ interface Props {
   notify: (message: string) => void
   checkingUpdates: boolean
   onCheckUpdates: () => Promise<void>
+  onInterfaceMode: (mode: InterfaceMode) => void | Promise<void>
 }
 
 export default function SettingsPage({
@@ -20,9 +28,12 @@ export default function SettingsPage({
   onChanged,
   notify,
   checkingUpdates,
-  onCheckUpdates
+  onCheckUpdates,
+  onInterfaceMode
 }: Props) {
   const { t } = useTranslation()
+  const mode = state.settings.interfaceMode
+  const simple = mode === 'simple'
   const repository = state.activeRepository
   const [keyring, setKeyring] = useState<{ available: boolean } | null>(null)
   const [passwordKind, setPasswordKind] = useState<string>('none')
@@ -47,6 +58,7 @@ export default function SettingsPage({
   const [copying, setCopying] = useState(false)
 
   useEffect(() => {
+    if (mode !== 'advanced') return
     void window.api.keyringStatus().then((result) => {
       if (result.ok && result.data) {
         setKeyring({ available: result.data.available })
@@ -59,7 +71,7 @@ export default function SettingsPage({
     void window.api.passwordStorage().then((result) => {
       if (result.ok && result.data) setPasswordKind(result.data)
     })
-  }, [])
+  }, [mode])
 
   useEffect(() => {
     setLocation(repository?.location ?? '')
@@ -274,455 +286,504 @@ export default function SettingsPage({
       <div className="settings-content">
         <div className="card">
           <div className="card-title">
-            <Icon name="database" size={16} />
-            {t('repos.title')}
+            <Icon name="settings" size={16} />
+            {t('mode.settingsTitle')}
           </div>
-          <div className="card-desc">{t('repos.desc')}</div>
-
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t('common.name')}</th>
-                  <th>{t('settings.location')}</th>
-                  <th>{t('repos.sets')}</th>
-                  <th className="right">{t('common.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.repositories.map((item) => (
-                  <tr key={item.id}>
-                    <td className="cell-name">
-                      {item.name}
-                      {item.id === state.activeRepositoryId && (
-                        <span className="badge green active-badge">{t('repos.active')}</span>
-                      )}
-                    </td>
-                    <td className="cell-mono">{item.location}</td>
-                    <td className="cell-mono">
-                      {
-                        sets.filter(
-                          (set) =>
-                            set.repoId === item.id ||
-                            (!set.repoId && state.repositories.length === 1)
-                        ).length
-                      }
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        {item.id !== state.activeRepositoryId && (
-                          <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() => void useRepository(item.id)}
-                          >
-                            <Icon name="check" size={14} />
-                            {t('repos.use')}
-                          </button>
-                        )}
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => {
-                            setEditing(true)
-                            setEditingId(item.id)
-                            setLocation(item.location)
-                            setKind(item.kind)
-                            setName(item.name)
-                            setPassword('')
-                          }}
-                        >
-                          <Icon name="settings" size={14} />
-                          {t('common2.edit')}
-                        </button>
-                        <button
-                          className="btn btn-danger btn-sm"
-                          disabled={state.repositories.length <= 1}
-                          onClick={() => setConfirmRepoDelete(item)}
-                        >
-                          <Icon name="trash" size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="toolbar-row">
-            <button
-              className="btn btn-secondary"
-              onClick={() => {
-                setEditing(true)
-                setEditingId(null)
-                setLocation('')
-                setName('')
-                setPassword('')
-              }}
-            >
-              <Icon name="plus" size={15} />
-              {t('repos.add')}
-            </button>
-          </div>
+          <div className="card-desc">{t('mode.settingsDesc')}</div>
+          <InterfaceModeSwitch variant="choices" mode={mode} onChange={onInterfaceMode} />
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <Icon name="database" size={16} />
-            {t('settings.repositoryTitle')}
+        {simple && repository && (
+          <div className="card">
+            <div className="card-title">
+              <Icon name="database" size={16} />
+              {t('settings.repositoryTitle')}
+            </div>
+            <div className="card-desc">{t('settings.repositoryDesc')}</div>
+            <div className="detail-grid">
+              <div className="detail-item">
+                <div className="label">{t('common.name')}</div>
+                <div className="value">{repository.name}</div>
+              </div>
+              <div className="detail-item">
+                <div className="label">{t('settings.location')}</div>
+                <div className="value mono">{repository.location}</div>
+              </div>
+              <div className="detail-item">
+                <div className="label">{t('settings.passwordStored')}</div>
+                <div className="value">
+                  <span className={'badge ' + (repository.hasPassword ? 'green' : 'amber')}>
+                    {repository.hasPassword
+                      ? t('settings.passwordSaved')
+                      : t('settings.passwordNotStored')}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="card-desc">{t('settings.repositoryDesc')}</div>
+        )}
 
-          {!repository || editing ? (
-            <>
-              <div className="field">
-                <label htmlFor="repo-name">{t('repos.name')}</label>
-                <input
-                  id="repo-name"
-                  type="text"
-                  value={name}
-                  placeholder={t('repos.namePlaceholder')}
-                  onChange={(event) => setName(event.target.value)}
-                />
+        {!simple && (
+          <>
+            <div className="card">
+              <div className="card-title">
+                <Icon name="database" size={16} />
+                {t('repos.title')}
               </div>
-              <div className="form-row">
-                <div className="field">
-                  <label htmlFor="repo-kind">{t('setup.kind')}</label>
-                  <select
-                    id="repo-kind"
-                    className="filter-select"
-                    value={kind}
-                    onChange={(event) => setKind(event.target.value as RepositoryConfig['kind'])}
-                  >
-                    <option value="local">{t('setup.kindLocal')}</option>
-                    <option value="sftp">{t('setup.kindSftp')}</option>
-                    <option value="rest">{t('setup.kindRest')}</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="repo-location">{t('setup.location')}</label>
-                  <input
-                    id="repo-location"
-                    type="text"
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                  />
-                  <div className="hint">{t('setup.locationHint')}</div>
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="repo-password">{t('setup.password')}</label>
-                <input
-                  id="repo-password"
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                <div className="hint">{t('setup.passwordHint')}</div>
-              </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(event) => setRemember(event.target.checked)}
-                />
-                {keyring?.available === false ? t('setup.rememberFile') : t('setup.remember')}
-              </label>
-              <div className="toolbar-row">
-                <button
-                  className="btn btn-primary"
-                  disabled={busy || !location || !password}
-                  onClick={() => void saveRepository()}
-                >
-                  <Icon name="save" size={15} />
-                  {busy ? t('setup.saving') : t('common.save')}
-                </button>
-                {repository && (
-                  <button className="btn btn-secondary" onClick={() => setEditing(false)}>
-                    {t('common.cancel')}
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="detail-grid">
-                <div className="detail-item">
-                  <div className="label">{t('settings.type')}</div>
-                  <div className="value">
-                    {t(
-                      `setup.kind${repository.kind === 'local' ? 'Local' : repository.kind === 'sftp' ? 'Sftp' : 'Rest'}`
-                    )}
-                  </div>
-                </div>
-                <div className="detail-item">
-                  <div className="label">{t('settings.location')}</div>
-                  <div className="value mono">{repository.location}</div>
-                </div>
-                <div className="detail-item">
-                  <div className="label">{t('settings.passwordStored')}</div>
-                  <div className="value">
-                    <span className={'badge ' + (repository.hasPassword ? 'green' : 'amber')}>
-                      {repository.hasPassword
-                        ? passwordKind === 'file'
-                          ? t('settings.passwordInFile')
-                          : t('settings.passwordInKeyring')
-                        : t('settings.passwordNotStored')}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <div className="card-desc">{t('repos.desc')}</div>
 
-              <div className="notice info">
-                <Icon name="info" size={16} />
-                <div>{t('settings.engineNote')}</div>
-              </div>
-
-              {passwordKind === 'file' && (
-                <div className="notice warn">
-                  <Icon name="alert" size={16} />
-                  <div>{t('settings.passwordFileNote')}</div>
-                </div>
-              )}
-
-              <div className="toolbar-row">
-                <button
-                  className="btn btn-secondary"
-                  disabled={testing}
-                  onClick={() => void testConnection()}
-                >
-                  <Icon name="activity" size={15} />
-                  {testing ? t('settings.testing') : t('settings.testConnection')}
-                </button>
-                <button className="btn btn-secondary" onClick={() => setEditing(true)}>
-                  <Icon name="settings" size={15} />
-                  {t('settings.changePassword')}
-                </button>
-                <button className="btn btn-secondary" disabled={busy} onClick={() => void unlock()}>
-                  <Icon name="unlock" size={15} />
-                  {t('settings.unlock')}
-                </button>
-                {!repository.initialized && (
-                  <button
-                    className="btn btn-primary"
-                    disabled={busy}
-                    onClick={() => void initRepository()}
-                  >
-                    <Icon name="plus" size={15} />
-                    {t('settings.initRepository')}
-                  </button>
-                )}
-                {repository.hasPassword && (
-                  <button
-                    className="btn btn-danger"
-                    disabled={busy}
-                    onClick={() => void forgetPassword()}
-                  >
-                    <Icon name="trash" size={15} />
-                    {t('settings.forgetPassword')}
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-title">
-            <Icon name="copy" size={16} />
-            {t('settings.mirrorTitle')}
-          </div>
-          <div className="card-desc">{t('settings.mirrorDesc')}</div>
-
-          {!state.mirror || mirrorEditing ? (
-            <>
-              <div className="field">
-                <label htmlFor="mirror-location">{t('settings.mirrorLocation')}</label>
-                <input
-                  id="mirror-location"
-                  type="text"
-                  value={mirrorLocation}
-                  onChange={(event) => setMirrorLocation(event.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="mirror-password">{t('setup.password')}</label>
-                <input
-                  id="mirror-password"
-                  type="password"
-                  value={mirrorPassword}
-                  onChange={(event) => setMirrorPassword(event.target.value)}
-                />
-              </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={mirrorRemember}
-                  onChange={(event) => setMirrorRemember(event.target.checked)}
-                />
-                {keyring?.available === false ? t('setup.rememberFile') : t('setup.remember')}
-              </label>
-              <div className="toolbar-row">
-                <button
-                  className="btn btn-primary"
-                  disabled={busy || !mirrorLocation || !mirrorPassword}
-                  onClick={() => void saveMirror()}
-                >
-                  <Icon name="save" size={15} />
-                  {t('common.save')}
-                </button>
-                {state.mirror && (
-                  <button className="btn btn-secondary" onClick={() => setMirrorEditing(false)}>
-                    {t('common.cancel')}
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="detail-grid">
-                <div className="detail-item">
-                  <div className="label">{t('settings.location')}</div>
-                  <div className="value mono">{state.mirror.location}</div>
-                </div>
-                <div className="detail-item">
-                  <div className="label">{t('settings.passwordStored')}</div>
-                  <div className="value">
-                    <span className={'badge ' + (state.mirror.hasPassword ? 'green' : 'amber')}>
-                      {state.mirror.hasPassword
-                        ? t('settings.passwordSaved')
-                        : t('settings.passwordNotStored')}
-                    </span>
-                  </div>
-                </div>
-                <div className="detail-item">
-                  <div className="label">{t('settings.mirrorLastCopy')}</div>
-                  <div className="value mono">
-                    {state.mirror.lastCopyAt
-                      ? formatDateTime(state.mirror.lastCopyAt, state.settings.language)
-                      : t('common2.none')}
-                  </div>
-                </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('common.name')}</th>
+                      <th>{t('settings.location')}</th>
+                      <th>{t('repos.sets')}</th>
+                      <th className="right">{t('common.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.repositories.map((item) => (
+                      <tr key={item.id}>
+                        <td className="cell-name">
+                          {item.name}
+                          {item.id === state.activeRepositoryId && (
+                            <span className="badge green active-badge">{t('repos.active')}</span>
+                          )}
+                        </td>
+                        <td className="cell-mono">{item.location}</td>
+                        <td className="cell-mono">
+                          {
+                            sets.filter(
+                              (set) =>
+                                set.repoId === item.id ||
+                                (!set.repoId && state.repositories.length === 1)
+                            ).length
+                          }
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            {item.id !== state.activeRepositoryId && (
+                              <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => void useRepository(item.id)}
+                              >
+                                <Icon name="check" size={14} />
+                                {t('repos.use')}
+                              </button>
+                            )}
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => {
+                                setEditing(true)
+                                setEditingId(item.id)
+                                setLocation(item.location)
+                                setKind(item.kind)
+                                setName(item.name)
+                                setPassword('')
+                              }}
+                            >
+                              <Icon name="settings" size={14} />
+                              {t('common2.edit')}
+                            </button>
+                            <button
+                              className="btn btn-danger btn-sm"
+                              disabled={state.repositories.length <= 1}
+                              onClick={() => setConfirmRepoDelete(item)}
+                            >
+                              <Icon name="trash" size={14} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
               <div className="toolbar-row">
-                {!state.mirror.initialized && (
-                  <button
-                    className="btn btn-primary"
-                    disabled={busy}
-                    onClick={() => void initMirror()}
-                  >
-                    <Icon name="plus" size={15} />
-                    {t('settings.mirrorInit')}
-                  </button>
-                )}
-                <select
-                  className="filter-select"
-                  value={mirrorSet || sets[0]?.id || ''}
-                  onChange={(event) => setMirrorSet(event.target.value)}
-                >
-                  {sets.map((set) => (
-                    <option key={set.id} value={set.id}>
-                      {set.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="btn btn-primary"
-                  disabled={copying || !state.mirror.initialized || !mirrorSet}
-                  onClick={() => void copyToMirror(mirrorSet)}
-                  title={t('settings.mirrorCopyHint')}
-                >
-                  <Icon name="copy" size={15} />
-                  {copying ? t('setup.saving') : t('settings.mirrorCopy')}
-                </button>
                 <button
                   className="btn btn-secondary"
                   onClick={() => {
-                    setMirrorLocation(state.mirror?.location ?? '')
-                    setMirrorEditing(true)
+                    setEditing(true)
+                    setEditingId(null)
+                    setLocation('')
+                    setName('')
+                    setPassword('')
                   }}
                 >
-                  <Icon name="settings" size={15} />
-                  {t('common2.edit')}
+                  <Icon name="plus" size={15} />
+                  {t('repos.add')}
                 </button>
               </div>
-              <div className="hint">{t('settings.mirrorCopyHint')}</div>
-            </>
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-title">
-            <Icon name="download" size={16} />
-            {t('settings.importTitle')}
-          </div>
-          <div className="card-desc">{t('settings.importDesc')}</div>
-          <div className="toolbar-row">
-            <button
-              className="btn btn-secondary"
-              disabled={importing}
-              onClick={() => void loadImports()}
-            >
-              <Icon name="search" size={15} />
-              {importing ? t('common.loading') : t('settings.importScan')}
-            </button>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-title">
-            <Icon name="folder" size={16} />
-            {t('settings.dataTitle')}
-          </div>
-          <div className="card-desc">{t('settings.dataDesc')}</div>
-          <div className="detail-grid">
-            <div className="detail-item">
-              <div className="label">{t('settings.dataTitle')}</div>
-              <div className="value mono">{paths?.data ?? '—'}</div>
             </div>
-            <div className="detail-item">
-              <div className="label">{t('common2.showLog')}</div>
-              <div className="value mono">{paths?.logs ?? '—'}</div>
-            </div>
-          </div>
-          <div className="toolbar-row">
-            <button
-              className="btn btn-secondary"
-              disabled={!paths}
-              onClick={() => paths && void window.api.openPath(paths.data)}
-            >
-              <Icon name="external" size={15} />
-              {t('settings.openData')}
-            </button>
-            <button
-              className="btn btn-secondary"
-              disabled={!paths}
-              onClick={() => paths && void window.api.openPath(paths.logs)}
-            >
-              <Icon name="external" size={15} />
-              {t('settings.openLogs')}
-            </button>
-          </div>
-        </div>
 
-        <div className="card">
-          <div className="card-title">
-            <Icon name="settings" size={16} />
-            {t('settings.generalTitle')}
-          </div>
-          <div className="detail-grid">
-            <div className="detail-item">
-              <div className="label">{t('settings.useCache')}</div>
-              <div className="value">
-                {state.settings.general.useScanCache ? t('common.yes') : t('common.no')}
+            <div className="card">
+              <div className="card-title">
+                <Icon name="database" size={16} />
+                {t('settings.repositoryTitle')}
+              </div>
+              <div className="card-desc">{t('settings.repositoryDesc')}</div>
+
+              {!repository || editing ? (
+                <>
+                  <div className="field">
+                    <label htmlFor="repo-name">{t('repos.name')}</label>
+                    <input
+                      id="repo-name"
+                      type="text"
+                      value={name}
+                      placeholder={t('repos.namePlaceholder')}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </div>
+                  <div className="form-row">
+                    <div className="field">
+                      <label htmlFor="repo-kind">{t('setup.kind')}</label>
+                      <select
+                        id="repo-kind"
+                        className="filter-select"
+                        value={kind}
+                        onChange={(event) =>
+                          setKind(event.target.value as RepositoryConfig['kind'])
+                        }
+                      >
+                        <option value="local">{t('setup.kindLocal')}</option>
+                        <option value="sftp">{t('setup.kindSftp')}</option>
+                        <option value="rest">{t('setup.kindRest')}</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="repo-location">{t('setup.location')}</label>
+                      <input
+                        id="repo-location"
+                        type="text"
+                        value={location}
+                        onChange={(event) => setLocation(event.target.value)}
+                      />
+                      <div className="hint">{t('setup.locationHint')}</div>
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="repo-password">{t('setup.password')}</label>
+                    <input
+                      id="repo-password"
+                      type="password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <div className="hint">{t('setup.passwordHint')}</div>
+                  </div>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(event) => setRemember(event.target.checked)}
+                    />
+                    {keyring?.available === false ? t('setup.rememberFile') : t('setup.remember')}
+                  </label>
+                  <div className="toolbar-row">
+                    <button
+                      className="btn btn-primary"
+                      disabled={busy || !location || !password}
+                      onClick={() => void saveRepository()}
+                    >
+                      <Icon name="save" size={15} />
+                      {busy ? t('setup.saving') : t('common.save')}
+                    </button>
+                    {repository && (
+                      <button className="btn btn-secondary" onClick={() => setEditing(false)}>
+                        {t('common.cancel')}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="detail-grid">
+                    <div className="detail-item">
+                      <div className="label">{t('settings.type')}</div>
+                      <div className="value">
+                        {t(
+                          `setup.kind${repository.kind === 'local' ? 'Local' : repository.kind === 'sftp' ? 'Sftp' : 'Rest'}`
+                        )}
+                      </div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="label">{t('settings.location')}</div>
+                      <div className="value mono">{repository.location}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="label">{t('settings.passwordStored')}</div>
+                      <div className="value">
+                        <span className={'badge ' + (repository.hasPassword ? 'green' : 'amber')}>
+                          {repository.hasPassword
+                            ? passwordKind === 'file'
+                              ? t('settings.passwordInFile')
+                              : t('settings.passwordInKeyring')
+                            : t('settings.passwordNotStored')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="notice info">
+                    <Icon name="info" size={16} />
+                    <div>{t('settings.engineNote')}</div>
+                  </div>
+
+                  {passwordKind === 'file' && (
+                    <div className="notice warn">
+                      <Icon name="alert" size={16} />
+                      <div>{t('settings.passwordFileNote')}</div>
+                    </div>
+                  )}
+
+                  <div className="toolbar-row">
+                    <button
+                      className="btn btn-secondary"
+                      disabled={testing}
+                      onClick={() => void testConnection()}
+                    >
+                      <Icon name="activity" size={15} />
+                      {testing ? t('settings.testing') : t('settings.testConnection')}
+                    </button>
+                    <button className="btn btn-secondary" onClick={() => setEditing(true)}>
+                      <Icon name="settings" size={15} />
+                      {t('settings.changePassword')}
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      disabled={busy}
+                      onClick={() => void unlock()}
+                    >
+                      <Icon name="unlock" size={15} />
+                      {t('settings.unlock')}
+                    </button>
+                    {!repository.initialized && (
+                      <button
+                        className="btn btn-primary"
+                        disabled={busy}
+                        onClick={() => void initRepository()}
+                      >
+                        <Icon name="plus" size={15} />
+                        {t('settings.initRepository')}
+                      </button>
+                    )}
+                    {repository.hasPassword && (
+                      <button
+                        className="btn btn-danger"
+                        disabled={busy}
+                        onClick={() => void forgetPassword()}
+                      >
+                        <Icon name="trash" size={15} />
+                        {t('settings.forgetPassword')}
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-title">
+                <Icon name="copy" size={16} />
+                {t('settings.mirrorTitle')}
+              </div>
+              <div className="card-desc">{t('settings.mirrorDesc')}</div>
+
+              {!state.mirror || mirrorEditing ? (
+                <>
+                  <div className="field">
+                    <label htmlFor="mirror-location">{t('settings.mirrorLocation')}</label>
+                    <input
+                      id="mirror-location"
+                      type="text"
+                      value={mirrorLocation}
+                      onChange={(event) => setMirrorLocation(event.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="mirror-password">{t('setup.password')}</label>
+                    <input
+                      id="mirror-password"
+                      type="password"
+                      value={mirrorPassword}
+                      onChange={(event) => setMirrorPassword(event.target.value)}
+                    />
+                  </div>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={mirrorRemember}
+                      onChange={(event) => setMirrorRemember(event.target.checked)}
+                    />
+                    {keyring?.available === false ? t('setup.rememberFile') : t('setup.remember')}
+                  </label>
+                  <div className="toolbar-row">
+                    <button
+                      className="btn btn-primary"
+                      disabled={busy || !mirrorLocation || !mirrorPassword}
+                      onClick={() => void saveMirror()}
+                    >
+                      <Icon name="save" size={15} />
+                      {t('common.save')}
+                    </button>
+                    {state.mirror && (
+                      <button className="btn btn-secondary" onClick={() => setMirrorEditing(false)}>
+                        {t('common.cancel')}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="detail-grid">
+                    <div className="detail-item">
+                      <div className="label">{t('settings.location')}</div>
+                      <div className="value mono">{state.mirror.location}</div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="label">{t('settings.passwordStored')}</div>
+                      <div className="value">
+                        <span className={'badge ' + (state.mirror.hasPassword ? 'green' : 'amber')}>
+                          {state.mirror.hasPassword
+                            ? t('settings.passwordSaved')
+                            : t('settings.passwordNotStored')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="detail-item">
+                      <div className="label">{t('settings.mirrorLastCopy')}</div>
+                      <div className="value mono">
+                        {state.mirror.lastCopyAt
+                          ? formatDateTime(state.mirror.lastCopyAt, state.settings.language)
+                          : t('common2.none')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="toolbar-row">
+                    {!state.mirror.initialized && (
+                      <button
+                        className="btn btn-primary"
+                        disabled={busy}
+                        onClick={() => void initMirror()}
+                      >
+                        <Icon name="plus" size={15} />
+                        {t('settings.mirrorInit')}
+                      </button>
+                    )}
+                    <select
+                      className="filter-select"
+                      value={mirrorSet || sets[0]?.id || ''}
+                      onChange={(event) => setMirrorSet(event.target.value)}
+                    >
+                      {sets.map((set) => (
+                        <option key={set.id} value={set.id}>
+                          {set.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="btn btn-primary"
+                      disabled={copying || !state.mirror.initialized || !mirrorSet}
+                      onClick={() => void copyToMirror(mirrorSet)}
+                      title={t('settings.mirrorCopyHint')}
+                    >
+                      <Icon name="copy" size={15} />
+                      {copying ? t('setup.saving') : t('settings.mirrorCopy')}
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setMirrorLocation(state.mirror?.location ?? '')
+                        setMirrorEditing(true)
+                      }}
+                    >
+                      <Icon name="settings" size={15} />
+                      {t('common2.edit')}
+                    </button>
+                  </div>
+                  <div className="hint">{t('settings.mirrorCopyHint')}</div>
+                </>
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-title">
+                <Icon name="download" size={16} />
+                {t('settings.importTitle')}
+              </div>
+              <div className="card-desc">{t('settings.importDesc')}</div>
+              <div className="toolbar-row">
+                <button
+                  className="btn btn-secondary"
+                  disabled={importing}
+                  onClick={() => void loadImports()}
+                >
+                  <Icon name="search" size={15} />
+                  {importing ? t('common.loading') : t('settings.importScan')}
+                </button>
               </div>
             </div>
-            <div className="detail-item">
-              <div className="label">{t('settings.historyLimit')}</div>
-              <div className="value mono">{state.settings.general.historyLimit}</div>
+
+            <div className="card">
+              <div className="card-title">
+                <Icon name="folder" size={16} />
+                {t('settings.dataTitle')}
+              </div>
+              <div className="card-desc">{t('settings.dataDesc')}</div>
+              <div className="detail-grid">
+                <div className="detail-item">
+                  <div className="label">{t('settings.dataTitle')}</div>
+                  <div className="value mono">{paths?.data ?? '—'}</div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('common2.showLog')}</div>
+                  <div className="value mono">{paths?.logs ?? '—'}</div>
+                </div>
+              </div>
+              <div className="toolbar-row">
+                <button
+                  className="btn btn-secondary"
+                  disabled={!paths}
+                  onClick={() => paths && void window.api.openPath(paths.data)}
+                >
+                  <Icon name="external" size={15} />
+                  {t('settings.openData')}
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  disabled={!paths}
+                  onClick={() => paths && void window.api.openPath(paths.logs)}
+                >
+                  <Icon name="external" size={15} />
+                  {t('settings.openLogs')}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
+
+            <div className="card">
+              <div className="card-title">
+                <Icon name="settings" size={16} />
+                {t('settings.generalTitle')}
+              </div>
+              <div className="detail-grid">
+                <div className="detail-item">
+                  <div className="label">{t('settings.useCache')}</div>
+                  <div className="value">
+                    {state.settings.general.useScanCache ? t('common.yes') : t('common.no')}
+                  </div>
+                </div>
+                <div className="detail-item">
+                  <div className="label">{t('settings.historyLimit')}</div>
+                  <div className="value mono">{state.settings.general.historyLimit}</div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="card">
           <div className="card-title">{t('settings.languageTitle')}</div>

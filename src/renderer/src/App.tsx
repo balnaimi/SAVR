@@ -4,6 +4,7 @@ import type {
   AppState,
   BackupSet,
   HistoryEntry,
+  InterfaceMode,
   JobProgress,
   JobResult,
   Language,
@@ -14,7 +15,7 @@ import type {
   UpdateInfo
 } from '../../shared/types'
 import type { Result } from '../../shared/ipc'
-import Sidebar, { type Page } from './components/Sidebar'
+import Sidebar, { pageVisibleInMode, type Page } from './components/Sidebar'
 import HomePage from './components/HomePage'
 import SetsPage from './components/SetsPage'
 import SnapshotsPage from './components/SnapshotsPage'
@@ -372,6 +373,28 @@ export default function App() {
     await refreshState()
   }
 
+  const changeInterfaceMode = useCallback(
+    async (mode: InterfaceMode): Promise<void> => {
+      if (!state || state.settings.interfaceMode === mode) return
+      const result = await window.api.setInterfaceMode(mode)
+      if (!result.ok) {
+        notify(describe(result.error, result.detail))
+        return
+      }
+      setState((current) =>
+        current ? { ...current, settings: { ...current.settings, interfaceMode: mode } } : current
+      )
+      if (!pageVisibleInMode(page, mode)) setPage('home')
+      notify(mode === 'simple' ? t('mode.simpleActivated') : t('mode.advancedActivated'))
+    },
+    [describe, notify, page, state, t]
+  )
+
+  useEffect(() => {
+    const mode = state?.settings.interfaceMode
+    if (mode && !pageVisibleInMode(page, mode)) setPage('home')
+  }, [page, state?.settings.interfaceMode])
+
   /** The snapshots page opens the read-only browser, not the restore form. */
   /** Switching repository re-points every read-only page at it. */
   const changeRepository = async (repositoryId: string): Promise<void> => {
@@ -406,6 +429,8 @@ export default function App() {
           notify={notify}
           describe={describe}
           language={state.settings.language}
+          interfaceMode={state.settings.interfaceMode}
+          onInterfaceMode={changeInterfaceMode}
           onLanguage={async (language: Language) => {
             const result = await window.api.setLanguage(language)
             if (!result.ok) notify(describe(result.error, result.detail))
@@ -457,6 +482,8 @@ export default function App() {
         onSelectRepository={changeRepository}
         language={state.settings.language}
         onChangeLanguage={changeLanguage}
+        interfaceMode={state.settings.interfaceMode}
+        onChangeInterfaceMode={changeInterfaceMode}
         updateNotice={updateNotice}
         theme={theme}
         onChangeTheme={setTheme}
@@ -475,6 +502,7 @@ export default function App() {
             onDismissResult={() => setLastResult(null)}
             busySetId={busySetId}
             statuses={statuses}
+            interfaceMode={state.settings.interfaceMode}
             onRun={startBackup}
             onCancel={cancelJob}
             onNavigate={setPage}
@@ -494,6 +522,7 @@ export default function App() {
             statuses={statuses}
             repositories={state.repositories}
             activeRepositoryId={state.activeRepositoryId}
+            interfaceMode={state.settings.interfaceMode}
             onCancel={cancelJob}
           />
         )}
@@ -504,6 +533,7 @@ export default function App() {
             notify={notify}
             onBrowse={browseSnapshot}
             onRestore={restoreFromSnapshot}
+            interfaceMode={state.settings.interfaceMode}
             refreshToken={refreshToken}
             progress={progress}
             progressSetName={progressSetName}
@@ -515,6 +545,7 @@ export default function App() {
             language={state.settings.language}
             notify={notify}
             preselected={restoreTarget}
+            interfaceMode={state.settings.interfaceMode}
             progress={progress}
             progressSetName={progressSetName}
             onCancel={cancelJob}
@@ -547,12 +578,15 @@ export default function App() {
             notify={notify}
             describe={describe}
             onRetentionChanged={loadRepositoryData}
+            interfaceMode={state.settings.interfaceMode}
             progress={progress}
             progressSetName={progressSetName}
             onCancel={cancelJob}
           />
         )}
-        {page === 'guide' && <GuidePage onNavigate={setPage} />}
+        {page === 'guide' && (
+          <GuidePage onNavigate={setPage} interfaceMode={state.settings.interfaceMode} />
+        )}
         {page === 'settings' && (
           <SettingsPage
             state={state}
@@ -561,6 +595,7 @@ export default function App() {
             notify={notify}
             checkingUpdates={updateChecking}
             onCheckUpdates={manualCheckUpdates}
+            onInterfaceMode={changeInterfaceMode}
           />
         )}
       </main>

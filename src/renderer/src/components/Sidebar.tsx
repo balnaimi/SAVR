@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Language, RepositoryConfig, ThemePreference } from '../../../shared/types'
+import type {
+  InterfaceMode,
+  Language,
+  RepositoryConfig,
+  ThemePreference
+} from '../../../shared/types'
 import { Icon, type IconName } from '../icons'
 import { BrandMark } from './BrandMark'
+import InterfaceModeSwitch from './InterfaceModeSwitch'
 
 export type Page =
   'home' | 'sets' | 'snapshots' | 'restore' | 'browse' | 'history' | 'health' | 'guide' | 'settings'
@@ -19,6 +25,12 @@ const ITEMS: Array<{ page: Page; icon: IconName; label: string }> = [
   { page: 'settings', icon: 'settings', label: 'nav.settings' }
 ]
 
+const ADVANCED_ONLY_PAGES: Page[] = ['browse', 'history']
+
+export function pageVisibleInMode(page: Page, mode: InterfaceMode): boolean {
+  return mode === 'advanced' || !ADVANCED_ONLY_PAGES.includes(page)
+}
+
 interface Props {
   page: Page
   onNavigate: (page: Page) => void
@@ -27,6 +39,8 @@ interface Props {
   onSelectRepository?: (id: string) => void
   language: Language
   onChangeLanguage: (language: Language) => void
+  interfaceMode: InterfaceMode
+  onChangeInterfaceMode: (mode: InterfaceMode) => void | Promise<void>
   updateNotice?: ReactNode
   theme?: ThemePreference
   onChangeTheme?: (theme: ThemePreference) => void
@@ -41,12 +55,15 @@ export default function Sidebar({
   onSelectRepository,
   language,
   onChangeLanguage,
+  interfaceMode,
+  onChangeInterfaceMode,
   updateNotice,
   theme = 'system',
   onChangeTheme,
   version
 }: Props) {
   const { t } = useTranslation()
+  const visibleItems = ITEMS.filter((item) => pageVisibleInMode(item.page, interfaceMode))
 
   return (
     <aside className="sidebar">
@@ -77,7 +94,7 @@ export default function Sidebar({
       )}
 
       <nav className="nav">
-        {ITEMS.map((item) => (
+        {visibleItems.map((item) => (
           <button
             key={item.page}
             className={'nav-item' + (page === item.page ? ' active' : '')}
@@ -91,6 +108,7 @@ export default function Sidebar({
 
       <div className="sidebar-footer">
         {updateNotice}
+        <InterfaceModeSwitch mode={interfaceMode} onChange={onChangeInterfaceMode} />
         {onChangeTheme && (
           <div className="theme-toggle">
             <button
