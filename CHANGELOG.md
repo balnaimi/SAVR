@@ -19,7 +19,8 @@ a release.
 
 ### Changed
 
-- Clarified in the README and on the website that SAVR is intended for personal use and learning.
+- Clarified in the README and on the website that SAVR is a personal project built for the
+  author's own needs, shared for learning and reuse.
 
 ## [2.4.0] - 2026-12-29
 
